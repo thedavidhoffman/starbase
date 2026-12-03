@@ -47,15 +47,22 @@ static class DvdFfmpegArguments
         "-hls_segment_filename", "segment-%d.ts", "index.m3u8"
     ];
 
-    internal static List<string> Playback(int audio, int format, DvdSubpicture? subtitles, DvdEncodingPlan encoding, bool pace)
+    internal static List<string> Playback(int audio, int format, DvdSubpicture? subtitles, DvdEncodingPlan encoding, bool pace,
+        double? menuMediaDuration = null)
     {
         var args = Global();
         args.AddRange(encoding.DeviceArguments);
         args.AddRange(Input(subtitles, pace));
         args.AddRange(["-map", "[dvdVideo]"]);
         if (AudioMap(audio, format) is string selected) args.AddRange(["-map", selected]); else args.Add("-an");
+        string suffix = encoding.FilterSuffix;
+        if (menuMediaDuration is double seconds)
+        {
+            string duration = seconds.ToString("0.######", CultureInfo.InvariantCulture);
+            suffix = $",tpad=stop_mode=clone:stop_duration={duration},trim=duration={duration}" + suffix;
+        }
         args.AddRange(["-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1", "-filter_complex",
-            VideoGraph(subtitles, encoding.FilterSuffix, "dvdVideo")]);
+            VideoGraph(subtitles, suffix, "dvdVideo")]);
         args.AddRange(EncodeHls(encoding));
         return args;
     }

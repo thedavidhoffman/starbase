@@ -24,6 +24,7 @@ sealed class DvdTranscoder : IDisposable
     private readonly string filterId;
     private readonly Action<string, double>? filterApplied;
     private readonly bool bufferedPlayback;
+    private readonly double? menuMediaDuration;
     private readonly HlsPublicationWindow publication;
     private readonly Func<CheckpointTelemetry>? beginTelemetry;
     private readonly Action? completeTelemetry;
@@ -37,13 +38,14 @@ sealed class DvdTranscoder : IDisposable
     private long nextProbe;
     public DvdTranscoder(string ffmpeg, string directory, int audio, int format, CancellationToken token, DvdSubpicture? subpicture = null,
         DvdEncodingPlan? encoding = null, Action<Process>? processChanged = null, int outputWidth = 960, string filterId = "none", Action<string, double>? filterApplied = null, bool bufferedPlayback = false, HlsPublicationWindow? publication = null,
-        Func<CheckpointTelemetry>? beginTelemetry = null, Action? completeTelemetry = null)
+        Func<CheckpointTelemetry>? beginTelemetry = null, Action? completeTelemetry = null, double? menuMediaDuration = null)
     {
         this.directory = directory; this.ffmpeg = ffmpeg; this.audio = audio; this.format = format;
         this.token = token; this.subpicture = subpicture; this.processChanged = processChanged;
         this.encoding = encoding ?? DvdEncodingPlan.Software();
         this.filterId = filterId; this.filterApplied = filterApplied;
         this.bufferedPlayback = bufferedPlayback;
+        this.menuMediaDuration = menuMediaDuration;
         this.publication = publication ?? new(directory);
         this.beginTelemetry = beginTelemetry; this.completeTelemetry = completeTelemetry;
         this.outputWidth = outputWidth;
@@ -71,7 +73,7 @@ sealed class DvdTranscoder : IDisposable
         }
         var start = new ProcessStartInfo(ffmpeg) { WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardError = true };
-        var arguments = DvdFfmpegArguments.Playback(audio, format, subpicture, encoding, !bufferedPlayback);
+        var arguments = DvdFfmpegArguments.Playback(audio, format, subpicture, encoding, !bufferedPlayback, menuMediaDuration);
         foreach (string arg in arguments) start.ArgumentList.Add(arg);
         Console.Error.WriteLine("DVD encoding: no filter; DVD-resolution playback.");
         DvdEncodingLog.Command(Console.Error.WriteLine, UsedSoftwareFallback ? "playback software retry" : "playback", start);

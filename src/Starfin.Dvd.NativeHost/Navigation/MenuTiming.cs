@@ -180,7 +180,6 @@ sealed partial class DvdEngine
                 // A startup prompt expiring resumes the existing opening-menu walk,
                 // including authored setup commands and unpresented startup media.
                 opening = continuation.Startup;
-                skipMenuTransition = true;
                 Console.Error.WriteLine("Timed menu completed; continuing authored DVD navigation.");
                 Begin();
             }

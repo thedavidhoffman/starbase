@@ -26,6 +26,14 @@ if (args.Length == 2 && args[0] == "--menu-selection-native")
     return;
 }
 
+if (args.Length == 2 && args[0] == "--menu-feedback-native")
+{
+    using var config = JsonDocument.Parse(File.ReadAllText(args[1]));
+    using var engine = new DvdEngine(config.RootElement);
+    await engine.CheckMenuFeedback(config.RootElement);
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--generated-subtitle-check")
 {
     await DvdSubtitleDecoderChecks.Generated(Path.GetFullPath(args[1]));
@@ -120,6 +128,7 @@ await MediaBridgeChecks.Protocol();
 await MediaBridgeTransportChecks.Run();
 AudioStartupChecks.Run();
 DvdEngine.CheckPlaybackUnitBoundaries();
+DvdEngine.CheckMenuMediaTimingProbe();
 await PlaybackBufferChecks.Run();
 TitleTimelineChecks.Run();
 OutputCheckpointIndexChecks.Run();
