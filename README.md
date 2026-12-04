@@ -42,18 +42,12 @@ Supported functionality includes:
   extraction of DVD structure and menu assets.
 - Related discs and sides grouped under a shared title, with metadata matching,
   manual identification and posters.
-- Interactive original DVD menus through libdvdnav, including authored chapter,
+- Interactive original DVD menus, including authored chapter,
   audio/language and bonus-feature selections where supported by the disc.
-- Original DVD button highlights, extracted during scanning and served as transparent
-  sprite sheets, with rectangle fallback for unsupported or time-varying artwork.
-  See the [menu highlight client contract](docs/menu-highlights.md).
-- Best-effort opening at the DVD's root menu, bypassing introductory content where
-  the disc's navigation allows it while preserving required language/setup choices.
-- Best-effort skipping of animated/video transitions between menu screens. Even
-  with short buffering times, fetching these brief transitions from the server
-  introduces delays that disrupt navigation. A local DVD player can present them
-  smoothly; this server-to-client streaming approach cannot reliably reproduce
-  that experience.
+- Best-effort of opening at the DVD's root menu and skipping of animated/video
+  transitions between menu screens. A client/server architecture doesn't support
+  the fast switching that can happen with pre/intra menu content and the resulting
+  buffering of these shorter sections can be disruptive to the end-user experience.
 - Streaming selected content, play/pause, DVD main-menu navigation and return to
   the last menu within the same session.
 - Per-user DVD playback resume: stop watching and return to your saved position,
@@ -68,12 +62,10 @@ Current limitations:
 
 - Seeking and scrubbing are not supported.
 - Angle switching is not supported.
-- Jellyfin watched-state updates are not supported.
 - Compatibility with every DVD is not guaranteed.
 - All authenticated Jellyfin users can access every configured DVD library.
   The plugin does not provide per-user DVD permissions or apply Jellyfin's normal
-  library access restrictions. Shared access is the current access model;
-  per-user permissions are not planned for this release.
+  library access restrictions.
 
 The initial release targets **Windows x64 and Linux x64**.
 
@@ -103,8 +95,7 @@ you do not need to install a separate FFmpeg.
 
 ### Install on Windows
 
-1. Obtain `Starfin.Dvd.Plugin-win-x64.beta.0.1.zip`. If building it yourself,
-   follow [Build and package](#build-and-package); the ZIP is created in `artifacts`.
+1. Obtain `Starfin.Dvd.Plugin-win-x64.beta.0.1.zip`. See releases.
 2. Stop the Jellyfin server, including its Windows service if installed as one.
 3. Locate the server's configured `plugins` directory. A common Windows location
    is `C:\ProgramData\Jellyfin\Server\plugins`; custom installations may use a
