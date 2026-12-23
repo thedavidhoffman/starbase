@@ -62,6 +62,8 @@ static class ResumeChecks
             store.Claim(user, id, session, playback, false);store.Save(user, disc, session, playback, checkpoint, true);
             var manager = services.GetRequiredService<DvdSessionManager>();
             NaturalCompletionClearsBookmark(manager, store, disc, paths, user, id, session, Check);
+            FolderChangesInvalidatePlaybackAndResume(store, paths, checkpoint, user, Check);
+            await SlowDvdSourceChecks.Run(services, disc, user, checkpoint);
             await ResumeConcurrencyChecks.Run(manager, store, disc, checkpoint, paths, user);
             store.Claim(user, id, session, playback, false);store.Save(user, disc, session, playback, checkpoint, true);
             libraries.Update(c => c.Libraries.RemoveAll(l => l.Id == library));store.Reconcile(libraries.Read());
@@ -69,6 +71,50 @@ static class ResumeChecks
         }
         finally { client.DefaultRequestHeaders.Remove("X-Test-User"); libraries.Update(c => c.Libraries.RemoveAll(l => l.Id == library)); }
         Console.WriteLine($"Resume checks passed: {count}");
+    }
+
+    private sealed record CountingFolder(string Root, string Relative) : DvdScanSource(Root, Relative, "")
+    {
+        internal int Reads { get; private set; }
+        internal override Starfin.Dvd.DvdSourceStamp ReadStamp(IEnumerable<Starfin.Dvd.TitleSet>? titleSets = null)
+        {
+            Reads++;
+            return base.ReadStamp(titleSets);
+        }
+    }
+
+    private static void FolderChangesInvalidatePlaybackAndResume(DvdBookmarkStore bookmarks, ImportPaths paths,
+        JsonElement checkpoint, Guid user, Action<bool, string> check)
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(paths.Root, "folder-resume")).FullName;
+        string manager = Path.Combine(folder, "VIDEO_TS.IFO"), vob = Path.Combine(folder, "VTS_01_1.VOB");
+        File.WriteAllText(manager, "manager");
+        File.WriteAllText(vob, "title");
+        File.SetLastWriteTimeUtc(vob, DateTime.UtcNow.AddDays(-2));
+        var stamp = Starfin.Dvd.DvdSourceStamp.Read(folder, true);
+        Guid id = Guid.NewGuid(), session = Guid.NewGuid(), playback = Guid.NewGuid();
+        var manifest = JsonSerializer.SerializeToElement(new { disc = new { sourceBytes = stamp.Bytes } });
+        var location = new CountingFolder(paths.Root, Path.GetRelativePath(paths.Root, folder));
+        var disc = new DvdDisc(id.ToString(), "Folder", folder, stamp.ModifiedUtc, true, "fixture", manifest, _ => null)
+        { Source = location, SourceFingerprint = stamp.Fingerprint };
+        var source = new DvdPlaybackSource(new() { FfmpegPath = Environment.ProcessPath! });
+        bookmarks.Claim(user, id, session, playback, false);
+        check(source.IsAvailable(disc) && bookmarks.Save(user, disc, session, playback, checkpoint, true)
+            && bookmarks.Load(user, disc).HasValue, "Unchanged DVD folder supports playback and resume");
+        void CheckListing(bool helperAvailable, bool available, bool resume)
+        {
+            int before = location.Reads;
+            var status = Starfin.Dvd.Plugin.Controllers.LibraryController.LibraryStatus(disc, helperAvailable, source, bookmarks, user);
+            check(status.Available == available && (resume ? status.Resume?.TitleNumber == 5 : status.Resume is null) && location.Reads == before + 1,
+                "Library availability and bookmark share one fresh folder read");
+        }
+        CheckListing(true, true, true);
+        CheckListing(false, false, true);
+        File.SetLastWriteTimeUtc(vob, DateTime.UtcNow.AddDays(-1));
+        CheckListing(true, false, false);
+        check(!source.IsAvailable(disc) && bookmarks.Load(user, disc) == null
+            && !bookmarks.Save(user, disc, session, playback, checkpoint, true), "An older VOB changing invalidates playback and bookmarks");
+        bookmarks.Clear(user, id);
     }
 
     // The checksum must be valid so rejection tests exercise ownership/source validation first.

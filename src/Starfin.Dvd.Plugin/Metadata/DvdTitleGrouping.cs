@@ -24,7 +24,7 @@ public static class DvdTitleGrouping
         foreach (var disc in library.Discs.Where(disc => disc.State is not ("missing" or "unverified")))
         {
             if (disc.MetadataId is not Guid existing) continue;
-            var location = ReadDiscLocation(disc.RelativePath);
+            var location = ReadDiscLocation(GroupingPath(disc.RelativePath, disc.DataFolder, disc.Name));
             if (!location.Numbered || location.Folder is not { } folder || folders.Contains(folder)) continue;
             var (title, year) = ReadNumberedFilename(location.Stem);
             if (title.Any(char.IsLetterOrDigit) && existing == MetadataId(library.Id, FilenameKey(folder, title, year)))
@@ -68,7 +68,7 @@ public static class DvdTitleGrouping
     public static (Guid Id, string Name, int? Year, int? DiscNumber, int? SideNumber) Identity(
         Guid libraryId, DiscRecord disc, IReadOnlySet<string>? collectionFolders = null)
     {
-        var location = ReadDiscLocation(disc.RelativePath);
+        var location = ReadDiscLocation(GroupingPath(disc.RelativePath, disc.DataFolder, disc.Name));
         var (name, year) = ReadTitleLabel(location.Stem);
         string key = "disc:" + disc.Id.ToString("N");
         bool groupByFilename = location.Numbered && (location.AtRoot ||
@@ -102,10 +102,13 @@ public static class DvdTitleGrouping
         return new Guid(hash.AsSpan(0, 16));
     }
 
+    internal static string GroupingPath(string relativePath, string? dataFolder, string name) =>
+        dataFolder is not null && relativePath == "." ? name : relativePath;
+
     private static DiscLocation ReadDiscLocation(string relativePath)
     {
         string[] parts = relativePath.Replace('\\', '/').Split('/');
-        string stem = Path.GetFileNameWithoutExtension(parts[^1]);
+        string stem = parts[^1].EndsWith(".iso", StringComparison.OrdinalIgnoreCase) ? parts[^1][..^4] : parts[^1];
         int? number = null, side = null;
         void ReadMarkers(string text)
         {

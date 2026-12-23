@@ -23,6 +23,13 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
 
     public async Task Run()
     {
+        if (args is ["--folder-discovery-only"])
+        {
+            FolderDiscoveryAndSourceChanges();
+            await AmbiguousFolderPreservesCatalog();
+            Console.WriteLine($"Passed {checks} folder discovery checks.");
+            return;
+        }
         await ConfigurationRequiresAdministrator();
         await LibraryDefinitionsValidatePathsAndIdentity();
         await FailedAndMissingDiscsDoNotAbortLibrary();
@@ -32,8 +39,69 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         await DiscoveryHidesOldPathsAndPersistsCollectionFolders();
         await PartialDiscoveryHidesOnlyVerifiedMissingPaths();
         await PartialDiscoveryDefersCollectionDecisions();
+        FolderDiscoveryAndSourceChanges();
+        await AmbiguousFolderPreservesCatalog();
         await OptionalDiscIntegration();
         Console.WriteLine($"Passed {checks} import checks; no installed server changes.");
+    }
+
+    private void FolderDiscoveryAndSourceChanges()
+    {
+        string mixed = Path.Combine(root, "folder-discovery");
+        string flat = Directory.CreateDirectory(Path.Combine(mixed, "Flat (1979)")).FullName;
+        string nested = Directory.CreateDirectory(Path.Combine(mixed, "Nested (1980)", "video_ts")).FullName;
+        File.WriteAllText(Path.Combine(flat, "VIDEO_TS.IFO"), "flat");
+        File.WriteAllText(Path.Combine(nested, "video_ts.ifo"), "nested");
+        File.WriteAllText(Path.Combine(mixed, "Third.iso"), "iso");
+        var inventory = scanner.FindDvds(mixed, Guid.Empty, "Mixed", default);
+        Check(inventory.Sources.Count == 3 && inventory.Sources.Any(s => s.Name == "Flat (1979)" && s.DataFolder == "")
+            && inventory.Sources.Any(s => s.Name == "Nested (1980)" && s.FullPath == nested), "Mixed library identifies each DVD once");
+        var rootDisc = scanner.FindDvds(flat, Guid.Empty, "Root", default).Sources.Single();
+        Check(rootDisc.RelativePath == "." && rootDisc.Name == "Flat (1979)", "DVD at configured library root");
+        string vob = Path.Combine(flat, "VTS_01_1.VOB");
+        File.WriteAllText(vob, "title");
+        using var source = new ScanSource(rootDisc);
+        File.WriteAllText(Path.Combine(flat, "poster.jpg"), "unrelated");
+        source.Verify();
+        File.SetLastWriteTimeUtc(vob, source.ModifiedUtc.AddDays(-1));
+        try { source.Verify(); }
+        catch (IOException) { return; }
+        throw new Exception("Changed component must invalidate a folder scan");
+    }
+
+    private async Task AmbiguousFolderPreservesCatalog()
+    {
+        string input = Directory.CreateDirectory(Path.Combine(root, "ambiguous-dvd")).FullName;
+        string movie = Directory.CreateDirectory(Path.Combine(input, "Movie")).FullName;
+        string upper = Directory.CreateDirectory(Path.Combine(movie, "VIDEO_TS")).FullName;
+        string lower = Path.Combine(movie, "video_ts");
+        var candidates = new[] { new DvdScanSource(input, "Movie", "VIDEO_TS"), new DvdScanSource(input, "Movie", "video_ts") };
+        string? diagnostic = null;
+        foreach (var order in new[] { candidates, candidates.Reverse().ToArray() })
+            Check(DvdScanInventory.SelectFolder(order, message => diagnostic = message) == null
+                && diagnostic!.Contains(upper, StringComparison.Ordinal) && diagnostic.Contains(lower, StringComparison.Ordinal),
+                "Both ambiguous paths reported independently of enumeration order");
+
+        if (Directory.Exists(lower)) return; // The filesystem cannot represent both spellings.
+        Directory.CreateDirectory(lower);
+        foreach (string folder in new[] { movie, upper, lower }) File.WriteAllText(Path.Combine(folder, "VIDEO_TS.IFO"), "fixture");
+        var disc = new DiscRecord { Id = Guid.NewGuid(), RelativePath = "Movie", DataFolder = "video_ts", State = "ready", ManifestPath = "previous.json" };
+        var library = new LibraryRecord { Id = Guid.NewGuid(), Name = "Ambiguous", Path = input, Discs = [disc] };
+        store.Update(c => c.Libraries.Add(library));
+        try
+        {
+            var inventory = scanner.FindDvds(input, library.Id, library.Name, default);
+            Check(!inventory.Complete && inventory.Sources.Count == 0, "Neither ambiguous data directory nor flat fallback is imported");
+            Check(inventory.IsConfirmedMissing(Path.Combine("Movie", "extras.iso")), "Ambiguous folder does not hide a missing sibling ISO");
+            await scanner.CommitDiscoveryAsync(library, inventory, default);
+            var retained = store.Read().Libraries.Single(l => l.Id == library.Id).Discs.Single();
+            Check(retained.Id == disc.Id && retained.State == "ready" && retained.ManifestPath == disc.ManifestPath,
+                "Ambiguous DVD retains its published generation");
+            File.Delete(Path.Combine(upper, "VIDEO_TS.IFO"));
+            Check(scanner.FindDvds(input, library.Id, library.Name, default).Sources.Single().FullPath == lower,
+                "Discovery recovers after the naming conflict is resolved");
+        }
+        finally { store.Update(c => c.Libraries.RemoveAll(l => l.Id == library.Id)); }
     }
 
     private async Task ConfigurationRequiresAdministrator()
@@ -170,7 +238,7 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         var retired = firstScan.Discs.Single(disc => disc.Id == old.Id);
         Check(retired.State == "missing" && retired.ManifestPath == old.ManifestPath, "Discovery hides the moved source's former path and retains its manifest");
         var lines = log.Read(null).Lines.ToList();
-        int missing = lines.FindIndex(line => line.Contains("ISO missing;", StringComparison.Ordinal));
+        int missing = lines.FindIndex(line => line.Contains("DVD missing;", StringComparison.Ordinal));
         int processing = lines.FindIndex(line => line.Contains("Scanning disc", StringComparison.Ordinal));
         Check(missing >= 0 && processing > missing, "The old path is hidden before import of the new path begins");
         Check(firstScan.CollectionFolders is ["Collection"], "Discovery publishes grouping for the complete listing before processing");
@@ -202,8 +270,8 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         Check(ScannedDiscProvider.IsVisible(discs[neighbor.Id]), "A found ISO remains visible on a partial scan");
     }
 
-    private static IsoScanInventory Inventory(LibraryRecord library, string[] found, string[] unverified) =>
-        new(found.Select(path => IsoScanSource.FromPath(library.Path, Path.Combine(library.Path, path))).ToArray(), unverified);
+    private static DvdScanInventory Inventory(LibraryRecord library, string[] found, string[] unverified) =>
+        new(found.Select(path => DvdScanSource.FromPath(library.Path, Path.Combine(library.Path, path))).ToArray(), unverified);
 
     private async Task PartialDiscoveryDefersCollectionDecisions()
     {
@@ -226,7 +294,7 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
     {
         if (args.Length == 2 && args[0] == "--native-extraction")
             await NativeExtractionChecks.Run(Path.GetFullPath(args[1]), Path.Combine(root, "native-extraction"), Check);
-        else if (args.Length == 2 && args[0] == "--single-iso")
+        else if (args.Length == 2 && args[0] is "--single-iso" or "--single-folder")
             await SingleDiscPublishesHighlightsAndSkipsUnchangedSource();
         else if (args.Length > 1 && args[0] is "--upgrade-data" or "--metadata-data")
             await ExistingCatalogUpgradesWithoutReplacingMedia();
@@ -239,15 +307,16 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         // Exercise the production per-disc scan/publication path without scanning
         // unrelated ISOs or copying a multi-gigabyte source into the test workspace.
         string iso = Path.GetFullPath(args[1]);
-        var definition = store.SaveDefinitions([new(Guid.Empty, Path.GetDirectoryName(iso)!)]).Single();
+        var definition = store.SaveDefinitions([new(Guid.Empty, (Directory.Exists(iso) ? iso : Path.GetDirectoryName(iso)!))]).Single();
         var library = store.Read().Libraries.Single(l => l.Id == definition.Id);
         ScanStatus status = ScanStatus.Idle;
         var importer = new DiscScanner(store, paths, log, null, change => status = change(status));
-        Task<DiscRecord> Process() => importer.ProcessAsync(library, IsoScanSource.FromPath(library.Path, iso),
+        var input = Directory.Exists(iso) ? scanner.FindDvds(iso, library.Id, library.Name, default).Sources.Single() : DvdScanSource.FromPath(library.Path, iso);
+        Task<DiscRecord> Process() => importer.ProcessAsync(library, input,
             Path.GetFullPath("tools/ffmpeg/win-x64/ffmpeg.exe"), CancellationToken.None);
         await Process();
         var disc = store.Read().Libraries.Single(l => l.Id == library.Id).Discs.Single();
-        Check(disc.State == "ready", "Single ISO published: " + disc.Error);
+        Check(disc.State == "ready", "Single DVD published: " + disc.Error);
         using var manifest = JsonDocument.Parse(File.ReadAllText(store.ResolveDataFile(disc.ManifestPath!)));
         Check(manifest.RootElement.GetProperty("disc").GetProperty("menuAssets").EnumerateArray().Any(a => a.GetProperty("highlightSheets").GetArrayLength() > 0), "Production scanner publishes highlight descriptors");
         var pngs = manifest.RootElement.GetProperty("assets").EnumerateArray().Where(a => a.GetProperty("path").GetString()!.EndsWith(".png")).ToArray();
@@ -270,12 +339,16 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         {
             // Normalize only the isolated fixture if the real source files were reorganized
             // since its catalog was scanned. This is not production move detection.
-            var sources = Directory.EnumerateFiles(library.Path, "*.iso", SearchOption.AllDirectories).Select(p => new FileInfo(p)).ToArray();
-            foreach (var disc in library.Discs.Where(d => !File.Exists(Path.Combine(library.Path, d.RelativePath))))
+            var sources = scanner.FindDvds(library.Path, library.Id, library.Name, CancellationToken.None).Sources;
+            foreach (var disc in library.Discs)
             {
-                var matches = sources.Where(f => f.Length == disc.SourceBytes && f.LastWriteTimeUtc == disc.SourceModifiedUtc).ToArray();
+                var original = new DvdScanSource(library.Path, disc.RelativePath, disc.DataFolder);
+                if (sources.Any(s => s.IsFolder == original.IsFolder && ImportPaths.PathComparer.Equals(s.FullPath, original.FullPath))) continue;
+                var matches = sources.Where(s => s.IsFolder == original.IsFolder && s.ReadStamp() ==
+                    new Starfin.Dvd.DvdSourceStamp(disc.SourceBytes, disc.SourceModifiedUtc, disc.SourceFingerprint)).ToArray();
                 if (matches.Length != 1) throw new Exception("Cannot locate unchanged source for metadata fixture: " + disc.Name);
-                disc.RelativePath = Path.GetRelativePath(library.Path, matches[0].FullName);
+                disc.RelativePath = matches[0].RelativePath;
+                disc.DataFolder = matches[0].DataFolder;
             }
         }
         foreach (var disc in library.Discs)
@@ -300,7 +373,7 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         foreach (var disc in upgraded.Discs)
         {
             using var manifest = JsonDocument.Parse(File.ReadAllText(store.ResolveDataFile(disc.ManifestPath!)));
-            Check(manifest.RootElement.GetProperty("navigationStatus").GetString() != "reviewed", "Upgrade uses only generic navigation");
+            Check(disc.NavigationStatus == "session-required", "Upgrade uses only generic navigation");
             Console.WriteLine($"{disc.Name}: {disc.NavigationStatus}");
             var previous = library.Discs.Single(d => d.Id == disc.Id);
             if (args[0] == "--metadata-data") Check(previous.ManifestPath == disc.ManifestPath, "Metadata does not replace published asset generation");
@@ -323,7 +396,7 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         foreach (var disc in discs)
         {
             using var manifest = JsonDocument.Parse(File.ReadAllText(store.ResolveDataFile(disc.ManifestPath!)));
-            Check(manifest.RootElement.GetProperty("navigationStatus").GetString() != "reviewed", "Scan does not use prepared overrides");
+            Check(disc.NavigationStatus == "session-required", "Scan does not use prepared overrides");
             Check(manifest.RootElement.GetProperty("assets").GetArrayLength() > 0, "Imported assets recorded");
             Check(!Directory.EnumerateFiles(Path.GetDirectoryName(store.ResolveDataFile(disc.ManifestPath!))!, "*.vob", SearchOption.AllDirectories).Any(), "VOB intermediates not persisted");
         }

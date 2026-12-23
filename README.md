@@ -1,6 +1,6 @@
 # Starfin: A Jellyfin DVD ISO Player
 
-The Starfin DVD player is a Jellyfin 12 plugin built with .NET 10. It scans DVD ISO libraries, extracts menu assets, and creates a DVD manifest. The
+The Starfin DVD player is a Jellyfin 12 plugin built with .NET 10. It scans libraries of DVD ISOs and extracted DVD folders, extracts menu assets, and creates a DVD manifest. The
 [Starfin](https://github.com/thedavidhoffman/starfin-roku) Roku client then reads the manifest for a DVD and requests the DVD menu assets, rebuilding interactable DVD menus on the front-end and streaming playback directly from the ISO file.
 
 This plugin is currently only supported by my [Starfin](https://github.com/thedavidhoffman/starfin-roku) Roku client, but there is an API that is documented in this project
@@ -38,7 +38,7 @@ Starfin DVD provides the Jellyfin server functionality used by the
 
 Supported functionality includes:
 
-- Multiple DVD ISO libraries, with recursive folder scanning and background
+- Multiple DVD libraries, with recursive folder scanning and background
   extraction of DVD structure and menu assets.
 - Related discs and sides grouped under a shared title, with metadata matching,
   manual identification and posters.
@@ -86,7 +86,7 @@ For Linux x64 Docker installation, see [Linux package](LINUX-PACKAGE.md).
   container. The ZIP includes the helper's .NET 10 runtime. See the
   [Linux package guide](LINUX-PACKAGE.md) for container requirements.
 - A compatible Starfin Roku client build with DVD support.
-- DVD ISO folders readable by the account running Jellyfin. For network storage,
+- DVD library folders readable by the account running Jellyfin. For network storage,
   use a path that account can access; your desktop's mapped drives may not be
   visible to a Windows service.
 
@@ -140,6 +140,8 @@ include ISO files in all subfolders; those subfolders do not create additional
 library navigation levels.
 
 ### Single-disc titles
+
+For extracted DVDs, use either `Title (YYYY)/VIDEO_TS.IFO` or `Title (YYYY)/VIDEO_TS/VIDEO_TS.IFO` with the accompanying DVD files. Both layouts use the movie folder name for identification. The movie folder itself can also be a library root.
 
 Use `Title (YYYY).iso`, with the year in parentheses at the end of the filename:
 
@@ -203,15 +205,15 @@ playback actions come from the DVD itself, not from these filenames.
 
 ## Architecture
 
-### DVD ISO scanning
+### DVD scanning
 
 Scanning builds the library catalog and reusable menu assets. It does not
 pre-render the title's video or its visual filters; title playback reads the
-original ISO when requested.
+original ISO or DVD folder when requested.
 
 New results become visible only after successful publication. Failed or
 interrupted scans retain the previous published results. Metadata lookup failures
-do not prevent DVD playback; source ISOs remain unchanged.
+do not prevent DVD playback; source DVDs remain unchanged.
 
 ### Serving menus and streaming playback
 

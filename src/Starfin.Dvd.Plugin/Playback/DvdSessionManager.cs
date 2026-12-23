@@ -39,7 +39,7 @@ public sealed partial class DvdSessionManager : IDisposable
     private readonly Timer timer;
     private readonly CancellationTokenRegistration stopping;
     private volatile bool disposed;
-    public string HelperPath => DvdNativeHost.ExecutablePath;
+    public string HelperPath => source.HelperPath;
     public bool Available => (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
         && System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.X64
         && File.Exists(HelperPath);
@@ -92,10 +92,10 @@ public sealed partial class DvdSessionManager : IDisposable
             lock (DvdGenerationPins.Gate)
             {
                 session.Disc = provider.Find(discId) ?? throw Missing();
-                var selected = source.RequireAvailable(session.Disc);
-                session.Ffmpeg = selected.FfmpegPath;
                 DvdGenerationPins.Add(session.Disc); session.Pinned = true;
             }
+            // The generation is pinned while a potentially slow source share is validated.
+            session.Ffmpeg = source.RequireAvailable(session.Disc).FfmpegPath;
             session.Workspace = Starfin.Dvd.OwnedWorkspace.Create(root, session.Id);
             JsonElement? resume = null;
             log.Write("INFO", $"DVD session {session.Id}: start requested; mode={startMode}", disc: Guid.Parse(discId), name: session.Disc.Name);

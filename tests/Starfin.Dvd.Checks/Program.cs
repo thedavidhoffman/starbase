@@ -8,6 +8,7 @@ if (args.FirstOrDefault() == "--encoding-ffmpeg") { await EncodingPolicyChecks.F
 if (args.FirstOrDefault() == "--native-extraction") { await NativeExtractionChecks.Run(args[1], args[2], args[3]); return; }
 int passed = 0;
 ScannerParsingChecks.Run(Check);
+FolderTitleChecks.Run(Check);
 await ScanProcessChecks.Run(Check);
 void Check(bool condition, string name)
 {

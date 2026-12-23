@@ -20,6 +20,7 @@ static class ScannerGenerationChecks
         CachedManifestRequiresCompleteSafeStructure(root, Check);
         FailedPublicationRemainsOwnedUntilCommit(paths, generations, sourcePath, Check);
         await ChangedSourceAndCancellationCannotPublish(paths, generations, store, sourcePath, Check);
+        FolderChangedDuringPublicationKeepsPreviousGeneration(root, paths, generations, Check);
         await CorruptCachedGenerationAttemptsRebuild(root, paths, store, log, sourcePath, Check);
         await ExistingPathWithAlternateSeparatorsIsReused(root, paths, store, log, Check);
         Console.WriteLine($"Passed {checks} scanner generation checks.");
@@ -66,7 +67,7 @@ static class ScannerGenerationChecks
     private static void FailedPublicationRemainsOwnedUntilCommit(ImportPaths paths, ScanGenerations generations, string sourcePath, Action<bool, string> Check)
     {
         string abandoned;
-        using (var source = new ScanSource(sourcePath))
+        using (var source = new ScanSource(DvdScanSource.FromPath(Path.GetDirectoryName(sourcePath)!, sourcePath)))
         using (var generation = new ScanGeneration(paths, Guid.NewGuid(), generations.Clean))
         {
             abandoned = generation.Published;
@@ -78,7 +79,7 @@ static class ScannerGenerationChecks
 
     private static async Task ChangedSourceAndCancellationCannotPublish(ImportPaths paths, ScanGenerations generations, LibraryStore store, string sourcePath, Action<bool, string> Check)
     {
-        using (var source = new ScanSource(sourcePath))
+        using (var source = new ScanSource(DvdScanSource.FromPath(Path.GetDirectoryName(sourcePath)!, sourcePath)))
         using (var generation = new ScanGeneration(paths, Guid.NewGuid(), generations.Clean))
         {
             File.WriteAllBytes(Path.Combine(generation.Staging, "menu.jpg"), [1, 2, 3]);
@@ -90,7 +91,7 @@ static class ScannerGenerationChecks
             try { generation.Publish(Manifest(), source, _ => published = true, default); throw new Exception("Changed source accepted"); }
             catch (IOException) { Check(!published, "Source change after hashing prevents catalog publication"); }
         }
-        using (var source = new ScanSource(sourcePath))
+        using (var source = new ScanSource(DvdScanSource.FromPath(Path.GetDirectoryName(sourcePath)!, sourcePath)))
         using (var generation = new ScanGeneration(paths, Guid.NewGuid(), generations.Clean))
         {
             using var cancel = new CancellationTokenSource(); cancel.Cancel();
@@ -98,10 +99,35 @@ static class ScannerGenerationChecks
             catch (OperationCanceledException) { Check(true, "Cancelled generation never switches catalog"); }
         }
         string publishedPath = "";
-        using (var source = new ScanSource(sourcePath))
+        using (var source = new ScanSource(DvdScanSource.FromPath(Path.GetDirectoryName(sourcePath)!, sourcePath)))
         using (var generation = new ScanGeneration(paths, Guid.NewGuid(), generations.Clean))
             generation.Publish(Manifest(), source, path => publishedPath = store.ResolveDataFile(path), default);
         Check(File.Exists(publishedPath), "Committed generation survives transaction disposal");
+    }
+
+    private static void FolderChangedDuringPublicationKeepsPreviousGeneration(string root, ImportPaths paths,
+        ScanGenerations generations, Action<bool, string> check)
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(root, "changing-folder")).FullName;
+        File.WriteAllText(Path.Combine(folder, "VIDEO_TS.IFO"), "fixture");
+        string vob = Path.Combine(folder, "VTS_01_1.VOB");
+        File.WriteAllText(vob, "first version");
+        string? current = null;
+        Guid id = Guid.NewGuid();
+        using (var baseline = new ScanSource(new DvdScanSource(folder, ".", "")))
+        using (var generation = new ScanGeneration(paths, id, generations.Clean))
+            generation.Publish(Manifest(), baseline, path => current = path, default);
+        string? previous = current;
+        using var source = new ScanSource(new DvdScanSource(folder, ".", ""));
+        using var replacement = new ScanGeneration(paths, id, generations.Clean);
+        File.AppendAllText(vob, " changed during processing");
+        try { replacement.Publish(Manifest(), source, path => current = path, default); }
+        catch (IOException)
+        {
+            check(previous == current && File.Exists(Path.Combine(paths.Root, previous!)), "Changed VOB retains published folder generation");
+            return;
+        }
+        throw new Exception("Published changed DVD folder");
     }
 
     private static async Task CorruptCachedGenerationAttemptsRebuild(string root, ImportPaths paths, LibraryStore store, OperationLog log, string sourcePath, Action<bool, string> Check)
@@ -118,7 +144,7 @@ static class ScannerGenerationChecks
         store.Update(c => c.Libraries.Add(definition));
         ScanStatus status = ScanStatus.Idle;
         await new DiscScanner(store, paths, log, null, change => status = change(status))
-            .ProcessAsync(definition, IsoScanSource.FromPath(root, sourcePath), "unused", default);
+            .ProcessAsync(definition, DvdScanSource.FromPath(root, sourcePath), "unused", default);
         Check(status.Skipped == 0 && status.Failed == 1, "Invalid cached generation triggers a real rebuild attempt");
         Check(store.FindDisc(discId)!.Value.Disc.ManifestPath == old && File.Exists(store.ResolveDataFile(old)), "Failed rebuild retains previous generation");
     }
@@ -141,8 +167,8 @@ static class ScannerGenerationChecks
         library.Discs.Add(existing);
         store.Update(catalog => catalog.Libraries.Add(library));
 
-        var source = IsoScanSource.FromPath(root, physical);
-        var inventory = new IsoScanInventory([source], []);
+        var source = DvdScanSource.FromPath(root, physical);
+        var inventory = new DvdScanInventory([source], []);
         Check(!inventory.IsConfirmedMissing(existing.RelativePath), "Discovery and import recognize the same stored path");
         var result = await new DiscScanner(store, paths, log, null, _ => { }).ProcessAsync(library, source, "unused", default);
         var record = store.Read().Libraries.Single(item => item.Id == library.Id).Discs.Single();

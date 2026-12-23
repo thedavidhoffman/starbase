@@ -164,7 +164,7 @@
                 <div id="libraryEmpty" class="sf-empty" hidden>
                     <div class="sf-empty-symbol" aria-hidden="true">▱</div>
                     <h2>Add your first DVD library</h2>
-                    <p>Choose a folder on your Jellyfin server containing DVD ISO files.</p>
+                    <p>Choose a folder on your Jellyfin server containing DVD ISO files or extracted DVD folders.</p>
                     <button is="emby-button" type="button" id="libraryEmptyAdd" class="raised button-submit">Add library</button>
                 </div>
                 <div id="libraryWorkspace" class="sf-workspace" hidden>
@@ -582,7 +582,7 @@
             var scanLibrary = catalogState.libraries.find(function (lib) { return lib.id === scan.libraryId; });
             text('libraryScanStatus', (scanLibrary ? scanLibrary.name + ' · ' : '') + (scan.stage || scan.state || 'Ready') +
                 (running() && scan.discName ? ' — ' + scan.discName : '') +
-                ' · ' + (scan.processed || 0) + '/' + (scan.total || 0) + ' ISO files · ' + (scan.failed || 0) + ' failed');
+                ' · ' + (scan.processed || 0) + '/' + (scan.total || 0) + ' DVDs · ' + (scan.failed || 0) + ' failed');
             el('libraryScanProgress').hidden = !running();
             el('libraryScanHint').hidden = !running(); el('libraryCancel').hidden = !running();
             el('libraryScanProgress').max = scan.total || 1;
@@ -614,7 +614,7 @@
                 var numbered = new Set(discs.map(function (disc) { return disc.discNumber; }).filter(function (value) { return value != null; }));
                 return (numbered.size ? numbered.size + (numbered.size === 1 ? ' disc · ' : ' discs · ') : '') + discs.length + (discs.length === 1 ? ' side' : ' sides');
             }
-            if (discs.some(function (disc) { return disc.sideNumber != null; })) return discs.length + ' ISO files';
+            if (discs.some(function (disc) { return disc.sideNumber != null; })) return discs.length + ' DVDs';
             return discs.length + (discs.length === 1 ? ' disc' : ' discs');
         }
         function discLabel(disc) {
@@ -711,7 +711,7 @@
             if (group.info && group.info.message) panel.appendChild(node('p', 'sf-muted', group.info.message));
             panel.appendChild(node('h3', '', 'Discs & sides'));
             group.discs.forEach(function (disc) {
-                var filename = (disc.relativePath || disc.name).split(/[\\/]/).pop();
+                var filename = (disc.relativePath === '.' ? disc.name : disc.relativePath || disc.name).split(/[\\/]/).pop();
                 var detail = node('div', 'sf-disc'), heading = node('div', 'sf-disc-heading', filename + ' · ' + (disc.state || 'pending'));
                 detail.dataset.discId = disc.id;
                 detail.appendChild(heading);
@@ -753,7 +753,7 @@
             var visible = groups.filter(function (group) { return (!el('libraryUnmatched').checked || !group.matched) && (!query || group.name.toLocaleLowerCase().indexOf(query) >= 0); });
             var selected = groups.find(function (group) { return group.id === selectedTitle; });
             if (!selected) selectedTitle = null;
-            text('libraryCounts', groups.length + (groups.length === 1 ? ' title · ' : ' titles · ') + groups.reduce(function (sum, group) { return sum + group.discs.length; }, 0) + ' ISO files');
+            text('libraryCounts', groups.length + (groups.length === 1 ? ' title · ' : ' titles · ') + groups.reduce(function (sum, group) { return sum + group.discs.length; }, 0) + ' DVDs');
             visible.forEach(function (group) {
                 var card = button('', function () { openTitle(lib, group); }); card.className = 'sf-card';
                 card.dataset.focusKey = 'title-' + group.id; card.setAttribute('aria-haspopup', 'dialog');
@@ -766,7 +766,7 @@
             });
             el('libraryNoTitles').hidden = visible.length !== 0;
             text('libraryNoTitlesHeading', groups.length ? 'No matching titles' : running() ? 'Scanning your library' : lib.lastScanUtc ? 'No DVDs found' : 'Ready to scan');
-            text('libraryNoTitlesMessage', groups.length ? 'Try another search or clear the identification filter.' : running() ? 'Titles will appear here as they are processed.' : lib.lastScanUtc ? 'Add DVD ISO files to this folder, then scan again.' : 'Select Scan library to discover your DVDs and prepare their menus.');
+            text('libraryNoTitlesMessage', groups.length ? 'Try another search or clear the identification filter.' : running() ? 'Titles will appear here as they are processed.' : lib.lastScanUtc ? 'Add DVD ISO files or extracted DVD folders to this folder, then scan again.' : 'Select Scan library to discover your DVDs and prepare their menus.');
             renderInspector(lib, selected);
             el('libraryInspector').scrollTop = detailScroll;
             observePosters(); controls();

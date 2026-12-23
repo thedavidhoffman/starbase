@@ -14,7 +14,7 @@ public sealed class DvdBookmarkStore(ImportPaths paths, OperationLog log)
     private readonly Dictionary<(Guid User, Guid Disc), (Guid Session, Guid Playback)> writers = [];
     private string Root => Path.Combine(paths.Root, "bookmarks");
     private sealed record Bookmark(int Version, long SourceModifiedTicks, long SourceBytes,
-        DvdResumeSummary Summary, JsonElement Checkpoint);
+        DvdResumeSummary Summary, JsonElement Checkpoint, string? SourceFingerprint = null);
     public static Guid UserId(ClaimsPrincipal principal) =>
         Guid.TryParse(principal.FindFirst("Jellyfin-UserId")?.Value, out var id) ? id : Guid.Empty;
 
@@ -38,23 +38,31 @@ public sealed class DvdBookmarkStore(ImportPaths paths, OperationLog log)
             (!checkpoint.TryGetProperty("Menu", out var menu) || menu.ValueKind == JsonValueKind.Null || Native(menu));
     }
 
-    private Bookmark? Read(Guid user, DvdDisc? disc)
+    private Bookmark? Read(Guid user, DvdDisc? disc, Lazy<DvdSourceStamp>? observation = null)
     {
         if (user == Guid.Empty || disc is null || !disc.SourceCurrent || !Guid.TryParse(disc.DiscId, out var id)) return null;
         string path = PathFor(user, id);
         try
         {
-            if (!File.Exists(path) || new FileInfo(path).Length > 16384) return null;
-            var bookmark = JsonSerializer.Deserialize<Bookmark>(File.ReadAllText(path), LibraryStore.Json);
-            var source = new FileInfo(disc.SourcePath);
-            return bookmark is { Version: 1, Summary: not null } && source.Exists && bookmark.SourceModifiedTicks == source.LastWriteTimeUtc.Ticks &&
-                bookmark.SourceBytes == source.Length && bookmark.SourceModifiedTicks == disc.SourceModifiedUtc.Ticks && ValidCheckpoint(bookmark.Checkpoint)
+            if (!File.Exists(path)) return null;
+            var source = observation?.Value ?? disc.ReadSourceStamp();
+            Bookmark? bookmark;
+            lock (gate)
+            {
+                var file = new FileInfo(path);
+                if (!file.Exists || file.Length > 16384) return null;
+                bookmark = JsonSerializer.Deserialize<Bookmark>(File.ReadAllText(path), LibraryStore.Json);
+            }
+            return bookmark is { Version: 1, Summary: not null } && bookmark.SourceFingerprint == source.Fingerprint &&
+                source.Fingerprint == disc.SourceFingerprint && bookmark.SourceModifiedTicks == source.ModifiedUtc.Ticks &&
+                bookmark.SourceBytes == source.Bytes && bookmark.SourceModifiedTicks == disc.SourceModifiedUtc.Ticks && ValidCheckpoint(bookmark.Checkpoint)
                 ? bookmark : null;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or FormatException) { return null; }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or FormatException) { return null; }
     }
-    public DvdResumeSummary? Summary(Guid user, DvdDisc? disc) { lock (gate) return Read(user, disc)?.Summary; }
-    public JsonElement? Load(Guid user, DvdDisc disc) { lock (gate) return Read(user, disc)?.Checkpoint.Clone(); }
+    public DvdResumeSummary? Summary(Guid user, DvdDisc? disc) => Read(user, disc)?.Summary;
+    internal DvdResumeSummary? Summary(Guid user, DvdDisc disc, Lazy<DvdSourceStamp> observation) => Read(user, disc, observation)?.Summary;
+    public JsonElement? Load(Guid user, DvdDisc disc) => Read(user, disc)?.Checkpoint.Clone();
 
     public void Claim(Guid user, Guid disc, Guid session, Guid playback, bool preserve)
     {
@@ -88,17 +96,19 @@ public sealed class DvdBookmarkStore(ImportPaths paths, OperationLog log)
     public bool Save(Guid user, DvdDisc disc, Guid session, Guid playback, JsonElement checkpoint, bool linearTitle)
     {
         if (user == Guid.Empty || !ValidCheckpoint(checkpoint)) return false;
+        DvdSourceStamp source;
+        try { source = disc.ReadSourceStamp(); }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { return false; }
+        if (source.Fingerprint != disc.SourceFingerprint || source.ModifiedUtc != disc.SourceModifiedUtc) return false;
         lock (gate)
         {
             var id = Guid.Parse(disc.DiscId);
             if (!writers.TryGetValue((user, id), out var writer) || writer != (session, playback)) return false;
-            var source = new FileInfo(disc.SourcePath);
-            if (!source.Exists || source.LastWriteTimeUtc != disc.SourceModifiedUtc) return false;
             int title = checkpoint.GetProperty("TitleNumber").GetInt32();
             double position = checkpoint.GetProperty("PgcPositionSeconds").GetDouble();
             if (title <= 0 || !double.IsFinite(position) || position < 0) return false;
-            var bookmark = new Bookmark(1, source.LastWriteTimeUtc.Ticks, source.Length,
-                new(DateTimeOffset.UtcNow, title, linearTitle ? position : null), checkpoint.Clone());
+            var bookmark = new Bookmark(1, source.ModifiedUtc.Ticks, source.Bytes,
+                new(DateTimeOffset.UtcNow, title, linearTitle ? position : null), checkpoint.Clone(), source.Fingerprint);
             string path = PathFor(user, id), directory = Path.GetDirectoryName(path)!;
             ImportPaths.RejectReparseAncestors(directory, paths.Root);
             Directory.CreateDirectory(directory);

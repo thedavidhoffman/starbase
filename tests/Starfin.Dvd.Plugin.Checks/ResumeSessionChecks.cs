@@ -1,13 +1,12 @@
 using Starfin.Dvd.Plugin.Library;
 using Starfin.Dvd.Plugin.Playback;
 using System.Net.Http.Json;
-using System.Reflection;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Starfin.Dvd.Plugin;
 using Starfin.Dvd.Plugin.Import;
 
-/// <summary>Explicit ISO inputs only; all catalog/checkpoint/session writes use isolated test data.</summary>
+/// <summary>Explicit DVD sources only; all catalog/checkpoint/session writes use isolated test data.</summary>
 static class ResumeSessionChecks
 {
     public static async Task Run(HttpClient client, IServiceProvider services, string iso, string manifestFile)
@@ -16,14 +15,15 @@ static class ResumeSessionChecks
         void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
         var libraries = services.GetRequiredService<LibraryStore>();
         var manager = services.GetRequiredService<DvdSessionManager>();
-        typeof(DvdSessionManager).GetField("<HelperPath>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SetValue(manager, Path.GetFullPath("src/Starfin.Dvd.NativeHost/bin/Release/net10.0/Starfin.Dvd.NativeHost.exe"));
+        Check(File.Exists(manager.HelperPath), "Packaged native helper available");
         Guid disc = Guid.NewGuid(), library = Guid.NewGuid(), user = Guid.NewGuid();
         string relative = $"discs/{disc:N}/{Guid.NewGuid():N}/manifest.json", absolute = libraries.ResolveDataFile(relative);
         Directory.CreateDirectory(Path.GetDirectoryName(absolute)!); File.Copy(manifestFile, absolute);
-        var source = new FileInfo(Path.GetFullPath(iso));
-        libraries.Update(c => c.Libraries.Add(new LibraryRecord { Id = library, Name = "Isolated resume", Path = source.DirectoryName!,
-            Discs = [new DiscRecord { Id = disc, Name = "Resume fixture", RelativePath = source.Name, ManifestPath = relative, State = "ready", SourceBytes = source.Length, SourceModifiedUtc = source.LastWriteTimeUtc }] }));
+        string source = Path.GetFullPath(iso);
+        bool folder = Directory.Exists(source);
+        var stamp = Starfin.Dvd.DvdSourceStamp.Read(source, folder);
+        libraries.Update(c => c.Libraries.Add(new LibraryRecord { Id = library, Name = "Isolated resume", Path = Path.GetDirectoryName(source)!,
+            Discs = [new DiscRecord { Id = disc, Name = "Resume fixture", RelativePath = Path.GetFileName(source), DataFolder = folder ? "" : null, SourceFingerprint = stamp.Fingerprint, ManifestPath = relative, State = "ready", SourceBytes = stamp.Bytes, SourceModifiedUtc = stamp.ModifiedUtc }] }));
         client.DefaultRequestHeaders.Add("X-Test-User", user.ToString("D"));
         string route = $"/jellyfin/Starfin/Dvd/Discs/{disc}/Sessions";
         var opened = new List<Guid>();
@@ -38,14 +38,22 @@ static class ResumeSessionChecks
             Guid id = Guid.NewGuid();opened.Add(id);
             return (id, await Json(await client.PostAsJsonAsync(route, new { requestId = id, startMode = mode })));
         }
-        async Task<JsonElement> Wait(Guid id, string state)
+        async Task<JsonElement> Wait(Guid id, string state, bool requestOpeningMenu = false)
         {
             var until = DateTimeOffset.UtcNow.AddSeconds(40);
             while (DateTimeOffset.UtcNow < until)
             {
                 var value = await Json(await client.GetAsync(route + "/" + id));
-                if (value.GetProperty("state").GetString() == state) return value;
-                if (value.GetProperty("state").GetString() == "failed") throw new Exception(value.ToString());
+                string? current = value.GetProperty("state").GetString();
+                if (current == state) return value;
+                if (state == "menu" && current == "awaitingCompletion")
+                    await Send(id, new { requestId = Guid.NewGuid(), action = "complete", playbackId = value.GetProperty("playback").GetProperty("playbackId").GetGuid() });
+                if (requestOpeningMenu && current == "playing")
+                {
+                    requestOpeningMenu = false;
+                    await Send(id, new { requestId = Guid.NewGuid(), action = "menu", revision = value.GetProperty("revision").GetInt64() });
+                }
+                if (current == "failed") throw new Exception(value.ToString());
                 await Task.Delay(200);
             }
             throw new TimeoutException(state);
@@ -58,7 +66,7 @@ static class ResumeSessionChecks
         }
         try
         {
-            var first = await Start("normal");var menu = await Wait(first.Id, "menu");
+            var first = await Start("normal");var menu = await Wait(first.Id, "menu", folder);
             await Send(first.Id, new { requestId = Guid.NewGuid(), action = "button", revision = menu.GetProperty("revision").GetInt64(), button = 1 });
             var playing = await Wait(first.Id, "playing");Guid playback = playing.GetProperty("playback").GetProperty("playbackId").GetGuid();
             var started = await Send(first.Id, new { requestId = Guid.NewGuid(), action = "started", playbackId = playback });
@@ -79,7 +87,7 @@ static class ResumeSessionChecks
             var returned = await Send(second.Id, new { requestId = Guid.NewGuid(), action = "returnToLastMenu", revision = (await Json(await client.GetAsync(route + "/" + second.Id))).GetProperty("revision").GetInt64(), playbackId = restoredPlayback, positionSeconds = 2 });
             await Wait(second.Id, "menu");Check((await Resume()).ValueKind == JsonValueKind.Object, "User menu navigation preserves bookmark");
             await client.DeleteAsync(route + "/" + second.Id);
-            var restart = await Start("startOver");await Wait(restart.Id, "menu");
+            var restart = await Start("startOver");await Wait(restart.Id, "menu", folder);
             Check((await Resume()).ValueKind == JsonValueKind.Null, "Explicit start over clears bookmark");
         }
         finally

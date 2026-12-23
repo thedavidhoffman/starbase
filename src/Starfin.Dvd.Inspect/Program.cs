@@ -4,7 +4,7 @@ using System.Diagnostics;
 
 if (args.Length < 2 || args.Contains("--help"))
 {
-    Console.WriteLine("Usage: Starfin.Dvd.Inspect <iso> <output-directory> [--ffmpeg <executable>] [--dvd-helper <executable>]\nWith --ffmpeg, also extract menu VOB cells, JPEGs, and full-cell MP4 menu videos.");
+    Console.WriteLine("Usage: Starfin.Dvd.Inspect <iso-or-dvd-data-directory> <output-directory> [--ffmpeg <executable>] [--dvd-helper <executable>]\nWith --ffmpeg, also extract menu VOB cells, JPEGs, and full-cell MP4 menu videos.");
     return args.Contains("--help") ? 0 : 2;
 }
 try
@@ -26,9 +26,9 @@ try
     var timings = new Dictionary<string, double>();
     var totalClock = Stopwatch.StartNew();
     var stageClock = Stopwatch.StartNew();
-    Console.WriteLine("Reading DVD IFO tables and scanning menu NAV packets (ISO is read-only)...");
+    Console.WriteLine("Reading DVD IFO tables and scanning menu NAV packets (read-only source)...");
     using var inspector = new DiscInspector(args[0]);
-    timings["openIsoAndUdfMs"] = stageClock.Elapsed.TotalMilliseconds;
+    timings["openDvdMs"] = stageClock.Elapsed.TotalMilliseconds;
     var manifest = inspector.Inspect((name, ms) => timings[name] = ms);
     var json = new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     string manifestPath = Path.Combine(output, "disc.json");

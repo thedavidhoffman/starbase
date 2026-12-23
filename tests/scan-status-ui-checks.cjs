@@ -12,7 +12,7 @@ async function completeScan(page, state, stage) {
         previewScan = { ...previewScan, running: false, state, stage, processed: 9, failed: state === 'failed' ? 1 : 0 };
     }, { state, stage });
     await expect(page.locator('#libraryScanStatus')).toHaveText(
-        `DVD ISO · ${stage} · 9/9 ISO files · ${state === 'failed' ? 1 : 0} failed`
+        `DVD ISO · ${stage} · 9/9 DVDs · ${state === 'failed' ? 1 : 0} failed`
     );
     await expect(page.locator('#libraryScanPanel')).toBeVisible();
     await expect(page.locator('#libraryScanProgress')).toBeHidden();

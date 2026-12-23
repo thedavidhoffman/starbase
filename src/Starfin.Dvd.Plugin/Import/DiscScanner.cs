@@ -7,13 +7,13 @@ internal sealed class DiscScanner(LibraryStore store, ImportPaths paths, Operati
     DvdEncodingSettings? encodingSettings, Action<Func<ScanStatus, ScanStatus>> status)
 {
     private readonly ScanGenerations generations = new(store, paths, log);
-    public async Task<DiscRecord> ProcessAsync(LibraryRecord library, IsoScanSource input, string ffmpeg, CancellationToken token)
+    public async Task<DiscRecord> ProcessAsync(LibraryRecord library, DvdScanSource input, string ffmpeg, CancellationToken token)
     {
         string file = input.FullPath;
         string relative = input.RelativePath;
         var disc = store.Read().Libraries.Single(x => x.Id == library.Id).Discs
             .FirstOrDefault(x => string.Equals(ImportPaths.NormalizeRelativePath(x.RelativePath), relative, ImportPaths.PathComparison))
-            ?? new DiscRecord { Id = Guid.NewGuid(), RelativePath = relative, Name = Path.GetFileNameWithoutExtension(file) };
+            ?? new DiscRecord { Id = Guid.NewGuid(), RelativePath = relative, Name = input.Name, DataFolder = input.DataFolder };
         status(s => s with { DiscId = disc.Id, DiscName = disc.Name, Stage = "Scanning disc" });
         log.Write("INFO", "Scanning disc " + relative, library.Id, disc.Id, disc.Name, library.Name);
         void Persist() => store.Update(c =>
@@ -27,12 +27,14 @@ internal sealed class DiscScanner(LibraryStore store, ImportPaths paths, Operati
         });
         try
         {
-            using var source = new ScanSource(file);
+            using var source = new ScanSource(input);
             long size = source.Bytes;
             DateTime modified = source.ModifiedUtc;
             ImportedDiscManifest? previous = null;
-            bool reuseMedia = disc.State is "ready" or "missing" && disc.SourceBytes == size && disc.SourceModifiedUtc == modified
+            bool reuseMedia = disc.State is "ready" or "missing" && disc.DataFolder == input.DataFolder && disc.SourceFingerprint == source.Stamp.Fingerprint
+                && disc.SourceBytes == size && disc.SourceModifiedUtc == modified
                 && disc.ProcessingProfile == MenuAssetProcessor.Profile && TryReadPublished(disc, out previous);
+            if (reuseMedia) source.Snapshot.ValidateTitles(previous!.Disc.TitleSets);
             if (reuseMedia && disc.NavigationProfile == NativeNavigationProfile.Profile)
             {
                 token.ThrowIfCancellationRequested();
@@ -60,7 +62,7 @@ internal sealed class DiscScanner(LibraryStore store, ImportPaths paths, Operati
             }
             else
             {
-                using var inspector = new DiscInspector(file);
+                using var inspector = new DiscInspector(source.Snapshot, input.IsFolder ? input.Name : null);
                 manifest = inspector.Inspect(cancellationToken: token, progress: Progress);
                 Progress("Reading menu video through native DVD reader");
                 await using var extraction = new NativeMenuExtraction(DvdNativeHost.ExecutablePath, file, scratch);
@@ -81,6 +83,7 @@ internal sealed class DiscScanner(LibraryStore store, ImportPaths paths, Operati
             generation.Publish(imported, source, manifestPath =>
             {
                 disc.ManifestPath = manifestPath;
+                disc.DataFolder = input.DataFolder; disc.SourceFingerprint = source.Stamp.Fingerprint;
                 disc.SourceBytes = size; disc.SourceModifiedUtc = modified; disc.IfoSha256 = manifest.IfoSha256;
                 disc.ProcessingProfile = MenuAssetProcessor.Profile;
                 disc.NavigationProfile = NativeNavigationProfile.Profile; disc.NavigationStatus = "session-required";

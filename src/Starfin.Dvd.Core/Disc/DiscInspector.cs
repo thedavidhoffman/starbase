@@ -1,4 +1,3 @@
-using DiscUtils.Udf;
 using System.Security.Cryptography;
 using System.Text;
 using System.Diagnostics;
@@ -7,27 +6,32 @@ namespace Starfin.Dvd;
 
 public sealed class DiscInspector : IDisposable
 {
-    private readonly FileStream iso;
-    private readonly UdfReader fs;
-    private readonly FileInfo source;
-    public DiscInspector(string path)
+    private readonly IDvdFiles fs;
+    private readonly DvdSourceSnapshot snapshot;
+    private readonly string sourceName;
+    public DiscInspector(string path) : this(path, null) { }
+
+    public DiscInspector(string path, string? displayName)
+        : this(DvdSourceSnapshot.Capture(path, Directory.Exists(path)), displayName) { }
+
+    internal DiscInspector(DvdSourceSnapshot snapshot, string? displayName)
     {
-        source = new(path);
-        iso = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        try { fs = new(iso); }
-        catch { iso.Dispose(); throw; }
+        this.snapshot = snapshot;
+        sourceName = displayName ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(snapshot.Path));
+        fs = snapshot.Open();
     }
-    public void Dispose() { fs.Dispose(); iso.Dispose(); }
+    public void Dispose() => fs.Dispose();
+    private static string AssetName(MenuAsset asset) => asset.SourceFile.Split('\\')[^1];
     public DiscManifest Inspect(Action<string, double>? timing = null, CancellationToken cancellationToken = default,
         Action<string>? progress = null)
     {
         var clock = Stopwatch.StartNew();
         var ifos = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
-        foreach (var name in fs.GetFiles(@"\VIDEO_TS").Where(p => p.EndsWith(".IFO", StringComparison.OrdinalIgnoreCase)))
+        foreach (var name in fs.Names.Where(p => p.EndsWith(".IFO", StringComparison.OrdinalIgnoreCase)))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (fs.GetFileLength(name) > 32 * 1024 * 1024) throw new InvalidDataException("IFO exceeds inspection limit.");
-            using var file = fs.OpenFile(name, FileMode.Open, FileAccess.Read);
+            using var file = fs.Open(name);
+            if (file.Length > 32 * 1024 * 1024) throw new InvalidDataException("IFO exceeds inspection limit.");
             using var memory = new MemoryStream(); file.CopyTo(memory);
             ifos.Add(Path.GetFileName(name).ToUpperInvariant(), memory.ToArray());
         }
@@ -48,6 +52,7 @@ public sealed class DiscInspector : IDisposable
             sets.Add(new(i, reader.Video(0x200), reader.Video(0x100), reader.Audio(), reader.Subtitles(),
                 reader.PgcTable(reader.SectorPointer(0xcc)), reader.Menus(reader.SectorPointer(0xd0))));
         }
+        snapshot.ValidateTitles(sets);
         var titles = new List<Title>();
         int titleTable = manager.SectorPointer(0xc4);
         if (titleTable == 0) throw new InvalidDataException("No title table.");
@@ -98,14 +103,14 @@ public sealed class DiscInspector : IDisposable
         foreach (var asset in assets.Values)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!fs.FileExists(asset.SourceFile)) { asset.Warnings.Add("Menu VOB is missing."); continue; }
-            using var vob = fs.OpenFile(asset.SourceFile, FileMode.Open, FileAccess.Read);
+            if (!fs.Exists(AssetName(asset))) { asset.Warnings.Add("Menu VOB is missing."); continue; }
+            using var vob = fs.Open(AssetName(asset));
             if (checked(((long)asset.LastSector + 1) * 2048) > vob.Length) throw new InvalidDataException("Menu cell exceeds VOB.");
             asset.Navigation = NavReader.Scan(vob, asset.FirstSector, asset.LastSector, cancellationToken);
         }
         timing?.Invoke("menuNavigationScanMs", clock.Elapsed.TotalMilliseconds);
-        var manifest = new DiscManifest { SourceFileName = source.Name, SourceBytes = source.Length,
-            SourceModifiedUtc = source.LastWriteTimeUtc, VolumeLabel = fs.VolumeLabel ?? "",
+        var manifest = new DiscManifest { SourceFileName = sourceName, SourceBytes = snapshot.Stamp.Bytes,
+            SourceModifiedUtc = snapshot.Stamp.ModifiedUtc, VolumeLabel = fs.VolumeLabel ?? "",
             IfoSha256 = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant(), Titles = titles, TitleSets = sets,
             VideoManagerMenus = menus, VideoManagerMenuVideo = manager.Video(0x100),
             FirstPlay = manager.U32(0x84) == 0 ? null : manager.ProgramChain(checked((int)manager.U32(0x84)), 0),
@@ -141,7 +146,7 @@ public sealed class DiscInspector : IDisposable
 
     public void Extract(MenuAsset asset, string destination, CancellationToken cancellationToken = default)
     {
-        using var input = fs.OpenFile(asset.SourceFile, FileMode.Open, FileAccess.Read);
+        using var input = fs.Open(AssetName(asset));
         long start = checked((long)asset.FirstSector * 2048), count = checked(((long)asset.LastSector - asset.FirstSector + 1) * 2048);
         if (start < 0 || count <= 0 || start + count > input.Length) throw new InvalidDataException("Invalid extraction range.");
         input.Position = start;

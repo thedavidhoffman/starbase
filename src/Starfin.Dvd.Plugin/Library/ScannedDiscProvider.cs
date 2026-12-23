@@ -25,7 +25,7 @@ public sealed class ScannedDiscProvider(LibraryStore store, ILogger<ScannedDiscP
             var found = store.FindDisc(id);
             if (found is not { } match || !IsVisible(match.Disc)) { lock (_cacheGate) _cache.Remove(id); return null; }
             string key = JsonSerializer.Serialize(new { match.Library.Path, match.Disc.RelativePath, match.Disc.Name,
-                match.Disc.ManifestPath, match.Disc.SourceModifiedUtc, Current = match.Disc.State is not ("missing" or "unverified") });
+                match.Disc.ManifestPath, match.Disc.DataFolder, match.Disc.SourceFingerprint, match.Disc.SourceModifiedUtc, Current = match.Disc.State is not ("missing" or "unverified") });
             lock (_cacheGate)
             {
                 if (_cache.TryGetValue(id, out var cached) && cached.Key == key) return cached.Disc;
@@ -53,8 +53,7 @@ public sealed class ScannedDiscProvider(LibraryStore store, ILogger<ScannedDiscP
         if (!Guid.TryParseExact(generation, "N", out _)) throw new InvalidDataException("Invalid import generation.");
         var imported = ImportedDiscManifest.Read(stored);
         string id = record.Id.ToString("D"), route = $"Starfin/Dvd/Discs/{id}";
-        string source = Path.GetFullPath(Path.Combine(library.Path, record.RelativePath));
-        if (!ImportPaths.Within(source, library.Path)) throw new InvalidDataException("ISO path leaves the configured library.");
+        var source = new DvdScanSource(library.Path, record.RelativePath, record.DataFolder);
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
         var urls = new Dictionary<string, string>(StringComparer.Ordinal);
         var assets = new JsonArray();
@@ -101,8 +100,9 @@ public sealed class ScannedDiscProvider(LibraryStore store, ILogger<ScannedDiscP
             catch (IOException) { return null; }
             catch (UnauthorizedAccessException) { return null; }
         }
-        return new(id, record.Name, source, record.SourceModifiedUtc, record.State is not ("missing" or "unverified"), generation,
-            JsonSerializer.SerializeToElement(manifest), Open);
+        return new(id, record.Name, source.FullPath, record.SourceModifiedUtc, record.State is not ("missing" or "unverified"), generation,
+            JsonSerializer.SerializeToElement(manifest), Open)
+        { Source = source, FolderTitleSets = source.IsFolder ? imported.Disc.TitleSets : null, SourceFingerprint = record.SourceFingerprint };
     }
 
     internal static string AssetContentType(string name) => Path.GetExtension(name) switch

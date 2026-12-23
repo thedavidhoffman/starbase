@@ -7,6 +7,10 @@ public interface IDvdDiscProvider { DvdDisc? Find(string discId); bool IsAvailab
 public sealed class DvdDisc(string id, string name, string sourcePath, DateTime sourceModifiedUtc,
     bool sourceCurrent, string generation, JsonElement manifest, Func<string, Stream?> openAsset)
 {
+    internal Import.DvdScanSource? Source { get; init; }
+    internal IReadOnlyList<TitleSet>? FolderTitleSets { get; init; }
+    internal string? SourceFingerprint { get; init; }
+    internal DvdSourceStamp ReadSourceStamp() => Source?.ReadStamp(FolderTitleSets) ?? DvdSourceStamp.Read(SourcePath, false);
     public string DiscId { get; } = id;
     public string Name { get; } = name;
     public string SourcePath { get; } = sourcePath;

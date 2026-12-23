@@ -30,8 +30,13 @@ public sealed class ImportPaths
             current = Path.GetDirectoryName(current)!;
         }
     }
-    public static bool Within(string path, string root) => Path.GetFullPath(path).StartsWith(
-        Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)) + Path.DirectorySeparatorChar, PathComparison);
+    public static bool Within(string path, string root)
+    {
+        string directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        string prefix = Path.EndsInDirectorySeparator(directory) ? directory : directory + Path.DirectorySeparatorChar;
+        string fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        return !string.Equals(fullPath, directory, PathComparison) && fullPath.StartsWith(prefix, PathComparison);
+    }
 
     public static void DeleteOwnedDirectory(string path, string root)
     {

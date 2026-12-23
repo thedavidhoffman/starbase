@@ -45,6 +45,9 @@ public sealed class DiscRecord
     public Guid Id { get; set; }
     public string Name { get; set; } = "";
     public string RelativePath { get; set; } = "";
+    // Null identifies legacy ISO records. An empty name identifies a flat DVD folder.
+    public string? DataFolder { get; set; }
+    public string? SourceFingerprint { get; set; }
     public long SourceBytes { get; set; }
     public DateTime SourceModifiedUtc { get; set; }
     public string? IfoSha256 { get; set; }

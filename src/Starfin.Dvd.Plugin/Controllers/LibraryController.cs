@@ -37,25 +37,38 @@ public sealed class LibraryController(ScannedDiscProvider provider, DvdPlaybackS
         var titles = library.Discs.Where(ScannedDiscProvider.IsVisible).ToArray();
         var summaries = titles.Where(d => d.MetadataId.HasValue).Select(d => d.MetadataId!.Value).Distinct()
             .ToDictionary(id => id, id => metadata.Summary(id));
+        bool helperAvailable = sessions?.Available == true;
         return new JsonResult(new
         {
             schemaVersion = 1, id = library.Id, name = library.Name, artworkPath = artwork.Get(library.Id).ImagePath,
-            titles = titles.Select(d => new { Disc = d, Metadata = d.MetadataId is Guid id ? summaries.GetValueOrDefault(id) : null, Definition = provider.Find(d.Id.ToString("D")) }).Select(entry => new
+            titles = titles.Select(d => new { Disc = d, Metadata = d.MetadataId is Guid id ? summaries.GetValueOrDefault(id) : null, Definition = provider.Find(d.Id.ToString("D")) }).Select(entry =>
             {
-                id = entry.Disc.Id, name = entry.Disc.Name, year = entry.Metadata?.Year ?? entry.Disc.Year, posterPath = entry.Metadata?.PosterPath,
-                metadataId = entry.Disc.MetadataId, metadata = entry.Metadata, discNumber = entry.Disc.DiscNumber, sideNumber = entry.Disc.SideNumber,
-                premiereDate = entry.Metadata?.PremiereDate,
-                metadataPath = entry.Metadata is null ? null : $"Starfin/Dvd/Titles/{entry.Disc.MetadataId:D}/Metadata",
-                manifestPath = $"Starfin/Dvd/Discs/{entry.Disc.Id:D}/Manifest",
-                navigationStatus = entry.Definition?.Manifest.GetProperty("navigationStatus").GetString() ?? "unavailable", state = entry.Disc.State,
-                playbackAvailable = sessions?.Available == true && playback.IsAvailable(entry.Definition),
-                userData = new { resume = System.Text.Json.JsonSerializer.SerializeToElement(bookmarks?.Summary(user, entry.Definition), LibraryStore.Json) }
+                var status = LibraryStatus(entry.Definition, helperAvailable, playback, bookmarks, user);
+                return new
+                {
+                    id = entry.Disc.Id, name = entry.Disc.Name, year = entry.Metadata?.Year ?? entry.Disc.Year, posterPath = entry.Metadata?.PosterPath,
+                    metadataId = entry.Disc.MetadataId, metadata = entry.Metadata, discNumber = entry.Disc.DiscNumber, sideNumber = entry.Disc.SideNumber,
+                    premiereDate = entry.Metadata?.PremiereDate,
+                    metadataPath = entry.Metadata is null ? null : $"Starfin/Dvd/Titles/{entry.Disc.MetadataId:D}/Metadata",
+                    manifestPath = $"Starfin/Dvd/Discs/{entry.Disc.Id:D}/Manifest",
+                    navigationStatus = entry.Definition?.Manifest.GetProperty("navigationStatus").GetString() ?? "unavailable", state = entry.Disc.State,
+                    playbackAvailable = status.Available,
+                    userData = new { resume = System.Text.Json.JsonSerializer.SerializeToElement(status.Resume, LibraryStore.Json) }
+                };
             })
             .OrderBy(entry => entry.metadata?.Name ?? entry.name, StringComparer.InvariantCultureIgnoreCase)
             .ThenBy(entry => entry.premiereDate is null)
             .ThenBy(entry => entry.premiereDate)
             .ToArray()
         }, LibraryStore.Json);
+    }
+
+    internal static (bool Available, DvdResumeSummary? Resume) LibraryStatus(DvdDisc? disc, bool helperAvailable,
+        DvdPlaybackSource playback, DvdBookmarkStore? bookmarks, Guid user)
+    {
+        if (disc is null) return (false, null);
+        var observation = new Lazy<DvdSourceStamp>(disc.ReadSourceStamp);
+        return (helperAvailable && playback.IsAvailable(disc, observation), bookmarks?.Summary(user, disc, observation));
     }
 
     [HttpGet("Titles/{metadataId:guid}/Metadata")]

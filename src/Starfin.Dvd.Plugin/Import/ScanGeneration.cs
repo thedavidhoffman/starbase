@@ -7,26 +7,25 @@ namespace Starfin.Dvd.Plugin.Import;
 /// <summary>Holds the source read lease through hashing and catalog publication.</summary>
 internal sealed class ScanSource : IDisposable
 {
-    private readonly string path;
-    private readonly FileStream lease;
-    public long Bytes { get; }
-    public DateTime ModifiedUtc { get; }
-    public ScanSource(string path)
+    private readonly DvdScanSource location;
+    private readonly FileStream? lease;
+    internal DvdSourceSnapshot Snapshot { get; }
+    public DvdSourceStamp Stamp => Snapshot.Stamp;
+    public long Bytes => Stamp.Bytes;
+    public DateTime ModifiedUtc => Stamp.ModifiedUtc;
+    public ScanSource(DvdScanSource location)
     {
-        this.path = path;
-        lease = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        try { Bytes = lease.Length; ModifiedUtc = File.GetLastWriteTimeUtc(path); }
-        catch { lease.Dispose(); throw; }
+        this.location = location;
+        if (!location.IsFolder) lease = File.OpenRead(location.FullPath);
+        try { Snapshot = location.Capture(); }
+        catch { lease?.Dispose(); throw; }
     }
     public void Verify()
     {
-        var current = new FileInfo(path);
-        // Windows denies replacement/writers while leased. Unix/filesystem writers
-        // may not honor sharing, so also recheck the named source at publication.
-        if (!current.Exists || current.Length != Bytes || current.LastWriteTimeUtc != ModifiedUtc || lease.Length != Bytes)
-            throw new IOException("ISO changed during processing; scan again once copying is complete.");
+        if (location.ReadStamp() != Stamp || (lease != null && lease.Length != Bytes))
+            throw new IOException("DVD changed during processing; scan again once copying is complete.");
     }
-    public void Dispose() => lease.Dispose();
+    public void Dispose() => lease?.Dispose();
 }
 
 /// <summary>Owns uncommitted directories; only a successful catalog switch transfers ownership.</summary>
