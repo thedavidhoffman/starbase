@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Enhanced Collections</title></head>
+<body>
+<div id="StarbaseCollectionsPage" data-role="page" class="page type-interior pluginConfigurationPage">
+    <style>
+        #StarbaseCollectionsPage .module-banner { margin: 1rem 0; }
+        #StarbaseCollectionsPage .module-banner img { display: block; width: 100%; height: auto; border-radius: .75rem; }
+        #StarbaseCollectionsPage .content-primary { max-width: 76rem; }
+        #StarbaseCollectionsPage a { color: inherit; }
+        #StarbaseCollectionsPage .open-editor { display: inline-block; padding: .6em 1em; border-radius: .45rem; background: #c6d5ff; color: #17223d; font-weight: 650; text-decoration: none; }
+    </style>
+    <div data-role="content"><div class="content-primary">
+        <a href="#/configurationpage?name=starbase">← Starbase</a>
+        <h1 class="module-banner"><img data-image="enhanced-collections-banner.png" width="1920" height="384" alt="Starbase — Enhanced Collections"></h1>
+        <a class="open-editor" href="#/configurationpage?name=starbase-template-editor">Open template editor</a>
+    </div></div>
+    <script>
+        document.querySelector('#StarbaseCollectionsPage').addEventListener('pageshow', function () {
+            const banner = this.querySelector('.module-banner img');
+            banner.src = ApiClient.getUrl('Starbase/Images/' + banner.dataset.image);
+        });
+    </script>
+</div>
+</body>
+</html>

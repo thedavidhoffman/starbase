@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const html = fs.readFileSync(require('node:path').join(__dirname,
-    '../src/Starfin.Dvd.Plugin/Configuration/configPage.html'), 'utf8');
+    '../src/Starbase.Plugin/Modules/DvdPlayer/Pages/dvd-player.html'), 'utf8');
 const source = html.slice(html.indexOf('        function createIdentifyController()'),
     html.indexOf('        var identifyController ='));
 

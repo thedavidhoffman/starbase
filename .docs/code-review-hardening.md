@@ -43,11 +43,11 @@ Authorized scope: focused automated checks and build, using isolated artifact
 directories. No installed Jellyfin data, deployment, package or device checks.
 
 ```powershell
-dotnet build Starfin.Dvd.slnx -c Release --no-restore
-dotnet run --project tests/Starfin.Dvd.Checks -c Release --no-build --no-restore
-dotnet run --project tests/Starfin.Dvd.Import.Checks -c Release --no-build --no-restore
-dotnet run --project tests/Starfin.Dvd.Metadata.Checks -c Release --no-build --no-restore
-dotnet run --project tests/Starfin.Dvd.Plugin.Checks -c Release --no-build --no-restore
+dotnet build Starbase.slnx -c Release --no-restore
+dotnet run --project tests/Starbase.Dvd.Checks -c Release --no-build --no-restore
+dotnet run --project tests/Starbase.Dvd.Import.Checks -c Release --no-build --no-restore
+dotnet run --project tests/Starbase.Dvd.Metadata.Checks -c Release --no-build --no-restore
+dotnet run --project tests/Starbase.Plugin.Checks -c Release --no-build --no-restore
 npm ci --prefix tests --ignore-scripts
 node tests/folder-picker-checks.cjs
 ```

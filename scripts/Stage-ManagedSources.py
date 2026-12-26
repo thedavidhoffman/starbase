@@ -7,15 +7,15 @@ from pathlib import Path
 
 def stage(repo: Path, destination: Path) -> None:
     source = repo.resolve() / "src"
-    native = source / "Starfin.Dvd.NativeHost"
-    core = source / "Starfin.Dvd.Core"
+    native = source / "Starbase.Dvd.NativeHost"
+    core = source / "Starbase.Dvd.Core"
     files = {
         path for path in native.rglob("*")
         if path.is_file()
         and not {"bin", "obj"}.intersection(path.relative_to(native).parts)
         and (path.suffix in {".cs", ".csproj"} or path.is_relative_to(native / "Shaders"))
     }
-    project = native / "Starfin.Dvd.NativeHost.csproj"
+    project = native / "Starbase.Dvd.NativeHost.csproj"
     for item in ET.parse(project).iter("Compile"):
         path = (native / item.attrib["Include"]).resolve()
         if not path.is_relative_to(core) or not path.is_file():

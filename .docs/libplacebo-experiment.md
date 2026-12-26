@@ -8,7 +8,7 @@ favored the Slang presets, which remain the supported filter implementation.
 The experiment's embedded GLSL, native-filter recipes and runtime fallback have
 been removed. Historical sources are available in Git at
 `8a868ecd2623a430865e4586f16e30550f3111af`, under
-`src/Starfin.Dvd.NativeHost/Shaders` and `DvdTranscoder.cs`.
+`src/Starbase.Dvd.NativeHost/Shaders` and `DvdTranscoder.cs`.
 There is no reason to ship those assets or preserve an executable experiment.
 
 If revisited, libplacebo would require a compatible FFmpeg build and a working

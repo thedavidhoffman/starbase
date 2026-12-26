@@ -5,14 +5,89 @@ Authenticate every request with Jellyfin's `Authorization: MediaBrowser ...` hea
 including images, playlists and segments. Resolve returned paths relative to the
 configured server base URL, preserving any base path such as `/jellyfin`.
 
-## Discovery and library browsing
+## Migrate the Starfin frontend
 
-Call `/Starfin/Dvd/Info` after authentication. Its `version` and `homeImageTag`
-allow the client to discover the plugin and request Home artwork without loading
-the catalog. A successful response confirms availability, not playback readiness.
-See [discovery](plugin-discovery.md) for error handling and timeout guidance.
+Use these routes relative to the configured Jellyfin server base URL.
 
-Fetch `/Starfin/Dvd/Libraries` when the user opens DVDs. Each enabled library
+| Area | Frontend routing change |
+| --- | --- |
+| Plugin discovery | Point the authenticated startup request to `GET /Starbase/Info`. This replaces both the original `/Starfin/Dvd/Info` and the intermediate `/Starbase/Dvd/Info`. |
+| DVD Player | Change hardcoded DVD module paths from `/Starfin/Dvd/...` to `/Starbase/Dvd/...`. For example, open the catalog with `GET /Starbase/Dvd/Libraries` and load filter choices with `GET /Starbase/Dvd/Filters`. |
+| Enhanced Collections | The module prefix is `/Starbase/EnhancedCollections`. Its current routes serve the admin editor. List templates with `GET /Starbase/EnhancedCollections/Templates`, read or save one with `GET` or `PUT` at `/Starbase/EnhancedCollections/Templates/{id}`, and fetch its images at `GET /Starbase/EnhancedCollections/Templates/{id}/images/{filename}`. |
+
+Both module prefixes require a resource suffix. For DVD artwork, manifests,
+sessions, and media, resolve server-supplied paths against the Jellyfin base URL
+once. Those paths already include the module prefix. Read module flags from
+discovery and ignore unfamiliar module keys.
+
+| Previous discovery field or lookup | New field | Frontend use |
+| --- | --- | --- |
+| `version` | `version` | Display the loaded Starbase plugin version. |
+| `homeImageTag` | `modules.dvd.libraryImageTag` | Build the versioned DVD home artwork URL. |
+| `capabilities.videoFilters.state` | `modules.dvd.videoFiltersAvailable` | Read a JSON boolean to decide whether to offer filter controls. |
+| DVD catalog lookup for card visibility | `modules.dvd.hasContent` | Show the DVD library card when an enabled library contains a visible title. |
+| Enhanced Collections content lookup | `modules.enhancedCollections.hasContent` | Record whether the server has any saved templates. |
+
+Evaluate each module independently. A successful response with both flags false
+means Starbase is installed and both modules are empty. The client decides which
+cards it can open. A saved template sets the Enhanced Collections flag to true
+even on a client that has no collection screen. The template editor endpoints
+require administrator access; ordinary home-screen discovery uses only `/Starbase/Info`.
+
+Use the opaque, URL-encoded `libraryImageTag` to request
+`Starbase/Dvd/Images/Home?tag=<libraryImageTag>&width=600`. The tag tracks the
+source artwork. HTTP ETags identify the served bytes, including resizing. Fetch
+`Starbase/Dvd/Libraries` when the user opens DVDs, then use the supplied artwork
+and poster paths.
+
+Offer DVD filter controls when `videoFiltersAvailable` is true. A pending or
+unsuccessful filter check returns false. For the detailed probe state and filter
+catalog, request `Starbase/Dvd/Filters`.
+
+Allow a three-second client timeout for discovery. A 404 can indicate an
+unavailable plugin, an older build, or an incorrect base path. Handle 401/403
+as authentication or access errors and 5xx or network failures as server or
+connectivity errors.
+
+Example discovery response
+
+```json
+{
+  "timestamp": "2026-12-25T15:30:00Z",
+  "version": "0.1.0",
+  "modules": {
+    "dvd": {
+      "hasContent": true,
+      "libraryImageTag": "default-<sha256>",
+      "videoFiltersAvailable": true
+    },
+    "enhancedCollections": {
+      "hasContent": false
+    }
+  }
+}
+```
+
+## Verify the migration
+
+- Sign in to a server configured under `/jellyfin`. Verify the request goes to
+  `/jellyfin/Starbase/Info` and the home screen loads without a DVD catalog request.
+- Use a visible DVD title with filters unavailable. Verify the DVD card opens the
+  library and filter controls are hidden. With filters available, verify the
+  controls appear.
+- Use an empty DVD library and one saved collection template. Verify the client
+  reads DVD content as false and Enhanced Collections content as true independently.
+- Refresh discovery after changing DVD home artwork. Verify the image request
+  uses the new `libraryImageTag`; an updated response timestamp alone should keep
+  the same artwork URL.
+- Open a DVD library, select a disc, navigate its original menu, and play a title.
+  Confirm that the playlist and segments load, a playback command works, and
+  leaving the disc releases the session. Check that DVD requests use the new
+  prefix and preserve the configured Jellyfin base path throughout.
+
+## Library browsing
+
+Fetch `/Starbase/Dvd/Libraries` when the user opens DVDs. Each enabled library
 supplies its name, ID, artwork path and detail path. A configured server folder is
 one library; nested folders do not create library navigation levels.
 
@@ -34,6 +109,14 @@ See [title metadata and artwork](title-metadata.md).
 Use supplied paths rather than constructing image tags; append `width` when needed.
 Use each library's `artworkPath` for a multi-library chooser. A single-library client
 can open its contents directly. See [artwork](artwork.md) for resizing and cache tags.
+
+## Enhanced Collections section styles
+
+Read the optional `section-style` field on each template section. A missing
+value or `"plain"` places the contents directly on the page background.
+For `"card"`, group the section's contents in one rounded panel with a subtle
+background, inner padding, and a uniform border. The 3 px selection line is
+an editor control. Apply each image's own `image-style` independently.
 
 ## Opening a DVD
 

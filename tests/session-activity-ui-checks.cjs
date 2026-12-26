@@ -54,12 +54,12 @@ const server = require('./config-preview.cjs');
         await page.locator('#starfinSessionsEmpty').waitFor();
         assert.equal(await rows.count(), 0, 'expired sessions must be removed');
         // A response begun before leaving the page cannot overwrite a fresh view.
-        await page.evaluate(() => { activityFixture.hold = true; activityFixture.ignoreAbort = true; activityFixture.release = null; document.querySelector('#StarfinDvdConfigPage').dispatchEvent(new Event('pageshow')); });
+        await page.evaluate(() => { activityFixture.hold = true; activityFixture.ignoreAbort = true; activityFixture.release = null; document.querySelector('#StarbaseDvdPlayerPage').dispatchEvent(new Event('pageshow')); });
         await page.locator('#starfinSessionsTab').click();
         await page.waitForFunction(() => !!activityFixture.release);
         const aborts = await page.evaluate(() => activityFixture.aborts);
         await page.evaluate(() => {
-            document.querySelector('#StarfinDvdConfigPage').dispatchEvent(new Event('pagehide'));
+            document.querySelector('#StarbaseDvdPlayerPage').dispatchEvent(new Event('pagehide'));
             activityFixture.sessions = [{sessionId:'late'}]; activityFixture.release(); activityFixture.hold = false;
         });
         await page.waitForTimeout(100);

@@ -27,8 +27,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Linux build or validation failed.' }
         docker run --rm --network none --entrypoint /bin/sh --mount "type=bind,source=$projectRoot,target=/repo,readonly" --mount "type=bind,source=$linuxOutput,target=/out" jellyfin/jellyfin@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771 /repo/scripts/linux/container-smoke.sh
         if ($LASTEXITCODE -ne 0) { throw 'Official Jellyfin container playback validation failed.' }
-        $zip = Join-Path $packageOutput "Starfin.Dvd.Plugin-linux-x64.$ReleaseLabel.zip"
-        Copy-Item -LiteralPath (Join-Path $linuxOutput "Starfin.Dvd.Plugin-linux-x64.$ReleaseLabel.zip") -Destination $zip
+        $zip = Join-Path $packageOutput "Starbase.Plugin-linux-x64.$ReleaseLabel.zip"
+        Copy-Item -LiteralPath (Join-Path $linuxOutput "Starbase.Plugin-linux-x64.$ReleaseLabel.zip") -Destination $zip
         Get-Item $zip | Select-Object FullName, Length
         Get-FileHash $zip -Algorithm SHA256
         return
@@ -43,10 +43,10 @@ try {
     }
     $restoreArguments = @()
     if ($NoRestore) { $restoreArguments = @('--no-restore') }
-    dotnet build src/Starfin.Dvd.Plugin -c Release @restoreArguments
+    dotnet build src/Starbase.Plugin -c Release @restoreArguments
     if ($LASTEXITCODE -ne 0) { throw 'Plugin build failed.' }
     & (Join-Path $PSScriptRoot 'Build-DvdCheckpoint.ps1')
-    dotnet build src/Starfin.Dvd.NativeHost -c Release --configfile tools/Libdvdnav.Experiment/NuGet.Config @restoreArguments
+    dotnet build src/Starbase.Dvd.NativeHost -c Release --configfile tools/Libdvdnav.Experiment/NuGet.Config @restoreArguments
     if ($LASTEXITCODE -ne 0) { throw 'Native helper build failed.' }
     # Fresh staging prevents old binaries or other platforms leaking into this package.
     $packageRoot = Join-Path $packageOutput ("plugin-package-$Runtime-" + [Guid]::NewGuid().ToString('N'))
@@ -56,29 +56,29 @@ try {
     Copy-Item tools/dvdnav/win-x64/libdvdread-8.dll, tools/dvdnav/win-x64/libdvdcss-2.dll $nativeRoot
     Copy-Item tools/dvdnav/win-x64/licenses (Join-Path $nativeRoot 'licenses') -Recurse
     Copy-Item artifacts/build/native-checkpoint/win-x64/libdvdnav-4.dll $nativeRoot
-    python (Join-Path $PSScriptRoot 'Stage-PlaybackRuntime.py') $projectRoot 'src/Starfin.Dvd.NativeHost/bin/Release/net10.0' $nativeRoot $Runtime
+    python (Join-Path $PSScriptRoot 'Stage-PlaybackRuntime.py') $projectRoot 'src/Starbase.Dvd.NativeHost/bin/Release/net10.0' $nativeRoot $Runtime
     if ($LASTEXITCODE -ne 0) { throw 'Playback runtime staging failed.' }
-    Copy-Item -LiteralPath 'src/Starfin.Dvd.Plugin/bin/Release/net10.0/Starfin.Dvd.Plugin.dll' -Destination $packageRoot
-    $scannerAssemblies = @('Starfin.Dvd.Core.dll', 'DiscUtils.Core.dll', 'DiscUtils.Iso9660.dll', 'DiscUtils.Streams.dll', 'DiscUtils.Udf.dll', 'LTRData.Extensions.dll')
+    Copy-Item -LiteralPath 'src/Starbase.Plugin/bin/Release/net10.0/Starbase.Plugin.dll' -Destination $packageRoot
+    $scannerAssemblies = @('Starbase.Dvd.Core.dll', 'DiscUtils.Core.dll', 'DiscUtils.Iso9660.dll', 'DiscUtils.Streams.dll', 'DiscUtils.Udf.dll', 'LTRData.Extensions.dll')
     foreach ($assembly in $scannerAssemblies) {
-        Copy-Item -LiteralPath (Join-Path 'src/Starfin.Dvd.Plugin/bin/Release/net10.0' $assembly) -Destination $packageRoot
+        Copy-Item -LiteralPath (Join-Path 'src/Starbase.Plugin/bin/Release/net10.0' $assembly) -Destination $packageRoot
     }
-    Copy-Item -LiteralPath 'src/Starfin.Dvd.Plugin/LICENSE' -Destination $packageRoot
-    Copy-Item -LiteralPath 'src/Starfin.Dvd.Plugin/Assets/plugin-image.png' -Destination $packageRoot
+    Copy-Item -LiteralPath 'src/Starbase.Plugin/LICENSE' -Destination $packageRoot
+    Copy-Item -LiteralPath 'src/Starbase.Plugin/Assets/plugin-image.png' -Destination $packageRoot
     $ffmpegRoot = Join-Path $packageRoot 'ffmpeg'
     New-Item -ItemType Directory -Force $ffmpegRoot | Out-Null
     Copy-Item -LiteralPath $bundledExe -Destination $ffmpegRoot
     $upstreamDirectory = [IO.Path]::GetFileNameWithoutExtension($provenance.archive)
     Copy-Item -LiteralPath (Join-Path $bundledRoot "upstream/$upstreamDirectory/LICENSE.txt") -Destination $ffmpegRoot
-    foreach ($assembly in (@('Starfin.Dvd.Plugin.dll') + $scannerAssemblies)) {
+    foreach ($assembly in (@('Starbase.Plugin.dll') + $scannerAssemblies)) {
         $null = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $packageRoot $assembly))
     }
-    $version = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $packageRoot 'Starfin.Dvd.Plugin.dll')).Version.ToString()
+    $version = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $packageRoot 'Starbase.Plugin.dll')).Version.ToString()
     python (Join-Path $PSScriptRoot 'Write-PackageMetadata.py') $packageRoot --assembly-version $version
     if ($LASTEXITCODE -ne 0) { throw 'Plugin package metadata could not be written.' }
-    $zip = Join-Path $packageOutput "Starfin.Dvd.Plugin-$Runtime.$ReleaseLabel.zip"
+    $zip = Join-Path $packageOutput "Starbase.Plugin-$Runtime.$ReleaseLabel.zip"
     # Keep NOTICE.md and WINDOWS-PACKAGE.md in the project, not in distributed ZIPs.
-    $files = (@('Starfin.Dvd.Plugin.dll', 'ffmpeg', 'dvdnav', 'LICENSE', 'meta.json', 'plugin-image.png') + $scannerAssemblies) | ForEach-Object { Join-Path $packageRoot $_ }
+    $files = (@('Starbase.Plugin.dll', 'ffmpeg', 'dvdnav', 'LICENSE', 'meta.json', 'plugin-image.png') + $scannerAssemblies) | ForEach-Object { Join-Path $packageRoot $_ }
     Compress-Archive -LiteralPath $files -DestinationPath $zip -Force
     python (Join-Path $PSScriptRoot 'Check-Package.py') $zip $Runtime
     if ($LASTEXITCODE -ne 0) { throw 'Package contents validation failed.' }

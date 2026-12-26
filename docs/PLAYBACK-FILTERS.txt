@@ -4,19 +4,17 @@ DVD playback filter API
 All routes use the existing Jellyfin authentication and session ownership rules.
 Prepend Jellyfin's configured base path when applicable.
 
-GET /Starfin/Dvd/Filters
+GET /Starbase/Dvd/Filters
 Returns defaultFilterId (none), filters [{id, name, description}], and
 capabilities.videoFilters. The catalog contains the 12 retained Slang presets
 plus None. Descriptions are English text for client display.
 
-GET /Starfin/Dvd/Info
-Retains version and homeImageTag and returns the same capabilities.videoFilters
-object as Filters. Both endpoints require authentication and use no-store.
-Example:
-{"capabilities":{"videoFilters":{"state":"available",
- "message":"Video filters are available.","checkedAtUtc":"2026-11-22T15:00:00Z"}}}
+GET /Starbase/Info
+modules.dvd.videoFiltersAvailable is true when the filter probe reports available.
+Both discovery and the filter catalog require authentication and use no-store.
 
-The shared status has exactly state, message, and checkedAtUtc (explicit null
+GET /Starbase/Dvd/Filters returns the detailed status under capabilities.videoFilters.
+The status has exactly state, message, and checkedAtUtc (explicit null
 while checking). States: checking, available, unavailable. Detailed failures
 are logged on the server, not exposed as paths or raw errors in this response.
 
@@ -39,7 +37,7 @@ a session or sending a filter change to the native helper. The current stream
 is retained. Existing successful request replays and same-filter no-ops remain
 idempotent. Selecting None continues to obey normal checkpoint/position rules.
 
-POST /Starfin/Dvd/Discs/{discId}/Sessions
+POST /Starbase/Dvd/Discs/{discId}/Sessions
 Existing fields requestId and startMode remain unchanged. Optional filterId
 selects a catalog ID. Missing filterId means none. Unknown IDs return 400.
 Example: {"requestId":"<uuid>","startMode":"normal","filterId":"newpixie"}
@@ -47,7 +45,7 @@ The choice belongs to this session and survives DVD navigation. It is not a
 saved user preference. Authored menus and their separate highlights stay
 unfiltered. There is no automatic cycling or on-screen preset label.
 
-POST /Starfin/Dvd/Discs/{discId}/Sessions/{sessionId}/Commands
+POST /Starbase/Dvd/Discs/{discId}/Sessions/{sessionId}/Commands
 Example:
 {"requestId":"<uuid>","action":"setFilter","revision":12,
  "filterId":"grain","playbackId":"<current uuid>","positionSeconds":37.2}

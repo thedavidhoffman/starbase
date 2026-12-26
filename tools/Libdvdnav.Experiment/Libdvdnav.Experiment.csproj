@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../src/Starfin.Dvd.Core/NavReader.cs" Link="NavReader.cs" />
-    <Compile Include="../../src/Starfin.Dvd.Core/Models.cs" Link="Models.cs" />
+    <Compile Include="../../src/Starbase.Dvd.Core/NavReader.cs" Link="NavReader.cs" />
+    <Compile Include="../../src/Starbase.Dvd.Core/Models.cs" Link="Models.cs" />
   </ItemGroup>
 </Project>

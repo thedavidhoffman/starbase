@@ -14,9 +14,9 @@ Browser checks use the actual config HTML with mocked artwork responses in headl
 Edge, including upload/reset, failure feedback, empty libraries and mobile layout.
 
 ```powershell
-dotnet build Starfin.Dvd.slnx -c Release --no-restore
-dotnet run --project tests/Starfin.Dvd.Plugin.Checks -c Release --no-build --no-restore
-dotnet run --project tests/Starfin.Dvd.Metadata.Checks -c Release --no-build --no-restore
+dotnet build Starbase.slnx -c Release --no-restore
+dotnet run --project tests/Starbase.Plugin.Checks -c Release --no-build --no-restore
+dotnet run --project tests/Starbase.Dvd.Metadata.Checks -c Release --no-build --no-restore
 node tests/artwork-ui-checks.cjs
 node tests/folder-picker-checks.cjs
 ```

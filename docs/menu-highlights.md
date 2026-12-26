@@ -15,7 +15,7 @@ not change the image URL. Do not select the first atlas from a disc manifest.
 ```json
 {
   "schemaVersion": "starfin-dvd-highlight-sheet/1",
-  "path": "Starfin/Dvd/Discs/<discId>/Assets/<generation>/<assetId>-highlights-1.png",
+  "path": "Starbase/Dvd/Discs/<discId>/Assets/<generation>/<assetId>-highlights-1.png",
   "width": 1024,
   "height": 128,
   "sourceWidth": 720,

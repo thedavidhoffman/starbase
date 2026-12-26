@@ -61,7 +61,7 @@ held only in server memory; Apply accepts a candidate ID, never a client URL.
 
 ## Starfin contract (additive)
 
-`GET Starfin/Dvd/Libraries/{libraryId}` keeps its schema and `titles` array.
+`GET Starbase/Dvd/Libraries/{libraryId}` keeps its schema and `titles` array.
 Every disc entry adds `metadataId`, `discNumber`, and nullable `metadata`:
 
 ```json
@@ -78,7 +78,7 @@ Every disc entry adds `metadataId`, `discNumber`, and nullable `metadata`:
     "providerIds": { "Tmdb": "..." },
     "status": "matched",
     "matchSource": "manual",
-    "posterPath": "Starfin/Dvd/Images/Titles/shared-metadata-id/Poster?v=...",
+    "posterPath": "Starbase/Dvd/Images/Titles/shared-metadata-id/Poster?v=...",
     "message": null
   }
 }
@@ -99,7 +99,7 @@ require authentication; disabled libraries are not exposed. No client join neede
 ### Optional poster width (0.1.21)
 
 The poster endpoint accepts `width` from 1 through 2048 pixels, for GET and HEAD:
-`Starfin/Dvd/Images/Titles/{metadataId}/Poster?v=...&width=252`.
+`Starbase/Dvd/Images/Titles/{metadataId}/Poster?v=...&width=252`.
 Omit width to receive the original image. Invalid/noninteger widths return 400.
 Height is rounded from the source aspect ratio, with a minimum of one pixel;
 there is no cropping or stretching. Larger requested widths may upscale.
@@ -126,7 +126,7 @@ Admin-only configuration routes:
 - POST the same path plus `/Apply`, body `{ "candidateId": "..." }`: save confirmed match, return metadata view.
 - GET `Configuration/Metadata/Candidates/{candidateId}/Poster`: authenticated admin preview.
 
-All paths above are below `Starfin/Dvd/`. GET `Configuration/Libraries` adds a
+All paths above are below `Starbase/Dvd/`. GET `Configuration/Libraries` adds a
 metadata dictionary keyed by metadata ID for the configuration UI. Existing data
 without references remains valid; next Scan or Identify creates the references.
 The existing scanner still identifies disc records by relative ISO path. Moving

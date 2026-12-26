@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Starbase</title></head>
+<body>
+<div id="StarbaseLandingPage" data-role="page" class="page type-interior pluginConfigurationPage">
+    <style>
+        #StarbaseLandingPage .content-primary { max-width: 76rem; }
+        #StarbaseLandingPage .banner { margin: 0; }
+        #StarbaseLandingPage .banner img { display: block; width: 100%; height: auto; border-radius: .75rem; }
+        #StarbaseLandingPage .features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+        #StarbaseLandingPage .feature-description { font-size: 1.125rem; line-height: 1.5; margin: .75rem 0 0; }
+        #StarbaseLandingPage .feature { position: relative; display: block; margin: 0; border-radius: .75rem; }
+        #StarbaseLandingPage .feature img { display: block; width: 100%; height: auto; border-radius: inherit; }
+        #StarbaseLandingPage a.feature:hover, #StarbaseLandingPage a.feature:focus-visible { outline: 3px solid #bfcfff; outline-offset: 4px; }
+        @media (max-width: 48rem) { #StarbaseLandingPage .features { grid-template-columns: 1fr; } }
+    </style>
+    <div data-role="content">
+        <div class="content-primary">
+            <h1 class="banner"><img data-image="starbase-page-banner.png" width="1920" height="384" alt="Starbase — A plugin that brings extra features to the Starfin Roku client."></h1>
+            <div class="features">
+                <div>
+                    <a class="feature" href="#/configurationpage?name=starbase-dvd-player">
+                        <img data-image="dvd-player-lunar.png" width="1280" height="720" alt="DVD Player">
+                    </a>
+                    <p class="feature-description">DVD Player scans DVD ISO files and VIDEO_TS folders and presents their interactive menus on the Starfin Roku client. Browse the menus and play directly from the ISO or VIDEO_TS folder. With compatible Vulkan drivers on your Jellyfin server, you can also apply shaders for effects like CRT scanlines.</p>
+                </div>
+                <div>
+                    <a class="feature" href="#/configurationpage?name=starbase-enhanced-collections">
+                        <img data-image="enhanced-collections.png" width="1280" height="720" alt="Enhanced Collections">
+                    </a>
+                    <p class="feature-description">Enhanced collections allow you to create rich presentations with optional headers, text, images, and custom screen layouts. For example a James Bond enhanced collection could have a custom header graphic and sections for each actor that played James Bond with accompanying informational text and a movie list per actor.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.querySelector('#StarbaseLandingPage').addEventListener('pageshow', function () {
+            for (const image of this.querySelectorAll('img[data-image]')) {
+                image.src = ApiClient.getUrl('Starbase/Images/' + image.dataset.image);
+            }
+        });
+    </script>
+</div>
+</body>
+</html>

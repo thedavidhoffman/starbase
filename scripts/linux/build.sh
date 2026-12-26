@@ -42,8 +42,8 @@ export LD_LIBRARY_PATH=/out/test-vulkan/lib
 cd /work/repo
 mkdir -p tools/process-guard/linux-x64
 cc -O2 /repo/tools/process-guard/process-guard.c -o tools/process-guard/linux-x64/dvd-process-guard
-dotnet build src/Starfin.Dvd.Plugin -c Release
-dotnet publish src/Starfin.Dvd.NativeHost -c Release -r linux-x64 --self-contained true -o /work/helper
+dotnet build src/Starbase.Plugin -c Release
+dotnet publish src/Starbase.Dvd.NativeHost -c Release -r linux-x64 --self-contained true -o /work/helper
 stage=/out/package
 mkdir -p "$stage/dvdnav" "$stage/ffmpeg"
 python3 /repo/scripts/Stage-PlaybackRuntime.py /work/repo /work/helper "$stage/dvdnav" linux-x64
@@ -54,8 +54,8 @@ for lib in libdvdnav.so.4 libdvdread.so.8 libdvdcss.so.2; do
 done
 mkdir -p "$stage/dvdnav/licenses"
 for component in libdvdcss-1.6.0 libdvdread-7.1.1 libdvdnav-7.0.0; do cp "/work/native/$component/COPYING" "$stage/dvdnav/licenses/$component.txt"; done
-for assembly in Starfin.Dvd.Plugin Starfin.Dvd.Core DiscUtils.Core DiscUtils.Iso9660 DiscUtils.Streams DiscUtils.Udf LTRData.Extensions; do
-    cp "src/Starfin.Dvd.Plugin/bin/Release/net10.0/$assembly.dll" "$stage/"
+for assembly in Starbase.Plugin Starbase.Dvd.Core DiscUtils.Core DiscUtils.Iso9660 DiscUtils.Streams DiscUtils.Udf LTRData.Extensions; do
+    cp "src/Starbase.Plugin/bin/Release/net10.0/$assembly.dll" "$stage/"
 done
 cp /repo/tools/ffmpeg/linux-x64/ffmpeg "$stage/ffmpeg/ffmpeg.bin"
 # The upstream executable loads X11 libraries while initializing QSV, even
@@ -69,16 +69,16 @@ for package in libx11-6 libx11-xcb1 libxcb1 libxau6 libxdmcp6 libbsd0 libmd0; do
 done
 cp /repo/scripts/linux/ffmpeg.sh "$stage/ffmpeg/ffmpeg"
 find /repo/tools/ffmpeg/linux-x64/upstream -name LICENSE.txt -exec cp '{}' "$stage/ffmpeg/LICENSE.txt" \;
-cp /repo/src/Starfin.Dvd.Plugin/LICENSE "$stage/"
-cp /repo/src/Starfin.Dvd.Plugin/Assets/plugin-image.png "$stage/"
-chmod 755 "$stage/dvdnav/Starfin.Dvd.NativeHost" "$stage/ffmpeg/ffmpeg" "$stage/ffmpeg/ffmpeg.bin"
-dotnet run --project tests/Starfin.Dvd.Checks -c Release
-dotnet run --project tests/Starfin.Dvd.Native.Checks -c Release
-dotnet run --project tests/Starfin.Dvd.Native.Checks -c Release -- --ffmpeg "$stage/ffmpeg/ffmpeg" /out/encoding-checks
-dotnet run --project tests/Starfin.Dvd.Native.Checks -c Release -- --media-bridge "$stage/ffmpeg/ffmpeg" /out/media-bridge-checks
+cp /repo/src/Starbase.Plugin/LICENSE "$stage/"
+cp /repo/src/Starbase.Plugin/Assets/plugin-image.png "$stage/"
+chmod 755 "$stage/dvdnav/Starbase.Dvd.NativeHost" "$stage/ffmpeg/ffmpeg" "$stage/ffmpeg/ffmpeg.bin"
+dotnet run --project tests/Starbase.Dvd.Checks -c Release
+dotnet run --project tests/Starbase.Dvd.Native.Checks -c Release
+dotnet run --project tests/Starbase.Dvd.Native.Checks -c Release -- --ffmpeg "$stage/ffmpeg/ffmpeg" /out/encoding-checks
+dotnet run --project tests/Starbase.Dvd.Native.Checks -c Release -- --media-bridge "$stage/ffmpeg/ffmpeg" /out/media-bridge-checks
 bash /repo/scripts/linux/smoke.sh
-dotnet publish tests/Starfin.Dvd.Checks -c Release -r linux-x64 --self-contained true -o /out/wrapper-checks
-/out/wrapper-checks/Starfin.Dvd.Checks --native-extraction "$stage/dvdnav/Starfin.Dvd.NativeHost" /out/smoke/test.iso /out/smoke/wrapper
-dotnet publish tests/Starfin.Dvd.Native.Checks -c Release -r linux-x64 --self-contained true -o /out/native-checks
+dotnet publish tests/Starbase.Dvd.Checks -c Release -r linux-x64 --self-contained true -o /out/wrapper-checks
+/out/wrapper-checks/Starbase.Dvd.Checks --native-extraction "$stage/dvdnav/Starbase.Dvd.NativeHost" /out/smoke/test.iso /out/smoke/wrapper
+dotnet publish tests/Starbase.Dvd.Native.Checks -c Release -r linux-x64 --self-contained true -o /out/native-checks
 python3 /repo/scripts/linux/check-slang.py
 python3 /repo/scripts/linux/package.py

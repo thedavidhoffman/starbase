@@ -34,7 +34,7 @@ All four downloaded archives matched the publishers' SHA-256 checksums. Static i
 No candidate was executed during acquisition. Subsequently, the Windows plugin was built and packaged with the Windows candidate; no playback tests or deployment were performed. See [Windows package instructions](WINDOWS-PACKAGE.md).
 
 Build with `scripts/Package-Plugin.ps1` after acquiring the Windows FFmpeg bundle.
-Output is `artifacts/Starfin.Dvd.Plugin-0.1.19-win-x64.zip`. No prepared DVD fixtures
+Output is `artifacts/Starbase.Plugin-0.1.19-win-x64.zip`. No prepared DVD fixtures
 or generated menu assets are required. The ZIP includes the plugin/scanner DLLs,
 `ffmpeg/ffmpeg.exe`, its license, plugin image and metadata. Downloaded candidates
 for other platforms remain local and are not packaged. Provenance remains in the

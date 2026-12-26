@@ -74,7 +74,7 @@ For raw DVD still-time fields, 255 means an indefinite still, not a literal 255-
 
 ## Validation and important discrepancies
 
-The project builds with warnings treated as errors. Ten executable parser checks cover BCD timing, truncated structures, bad signatures, program-to-cell mappings, button geometry/commands, and invalid button counts. Run them with `dotnet run --project tests/Starfin.Dvd.Checks`.
+The project builds with warnings treated as errors. Ten executable parser checks cover BCD timing, truncated structures, bad signatures, program-to-cell mappings, button geometry/commands, and invalid button counts. Run them with `dotnet run --project tests/Starbase.Dvd.Checks`.
 
 A second existing local FFmpeg installation, `C:\tools\yt-dlp-gui\tools\ffmpeg`, includes the `dvdvideo` demuxer backed by libdvdnav/libdvdread. `scripts/Verify-Fixture.ps1` compares the nontrivial titles against that independent reader:
 

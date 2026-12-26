@@ -5,7 +5,7 @@ import json, pathlib, subprocess, threading, queue, time, sys
 
 repo = pathlib.Path(__file__).resolve().parents[2]
 catalog = json.loads((pathlib.Path(sys.argv[1]) / 'libraries.json').read_text(encoding='utf-8-sig'))
-host = repo / 'src/Starfin.Dvd.NativeHost/bin/Release/net10.0/Starfin.Dvd.NativeHost.exe'
+host = repo / 'src/Starbase.Dvd.NativeHost/bin/Release/net10.0/Starbase.Dvd.NativeHost.exe'
 out = repo / 'artifacts/opening-menu-checks'
 out.mkdir(parents=True, exist_ok=True)
 

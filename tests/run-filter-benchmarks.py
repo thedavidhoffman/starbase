@@ -7,7 +7,7 @@ from pathlib import Path
 repo = Path(__file__).resolve().parents[1]
 root = Path(sys.argv[1]).resolve()
 ffmpeg = repo / 'tools/ffmpeg/win-x64/ffmpeg.exe'
-checks = repo / 'tests/Starfin.Dvd.Native.Checks/bin/Release/net10.0/Starfin.Dvd.Native.Checks.dll'
+checks = repo / 'tests/Starbase.Dvd.Native.Checks/bin/Release/net10.0/Starbase.Dvd.Native.Checks.dll'
 results = []
 for mode, rate, catchup in [('unrestricted', 0, 1), ('current', 1, 1), ('faster', 1.25, 2)]:
     for preset in ['newpixie', 'pvm-grille']:

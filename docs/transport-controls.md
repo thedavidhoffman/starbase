@@ -156,7 +156,7 @@ The 0.1.53 backend source adds one bookmark per authenticated Jellyfin user and
 disc. This is a backend feature requiring corresponding Starfin changes. No
 separate `/Resume` endpoint exists, and native checkpoints never leave the server.
 
-Each disc in `GET Starfin/Dvd/Libraries/{libraryId}` includes:
+Each disc in `GET Starbase/Dvd/Libraries/{libraryId}` includes:
 
 ```json
 "userData": {
@@ -179,7 +179,7 @@ When the user opens a disc with progress, offer **Resume / Start over**. Create
 the session through the existing authenticated endpoint:
 
 ```http
-POST /Starfin/Dvd/Discs/{discId}/Sessions
+POST /Starbase/Dvd/Discs/{discId}/Sessions
 Authorization: MediaBrowser …
 Content-Type: application/json
 ```
@@ -261,7 +261,7 @@ Ordinary menu browsing does not erase progress. Actual client EOF still uses
 When completed content naturally reaches an interactive menu or DVD stop, its
 bookmark is cleared. A client-requested return to a menu keeps it.
 
-Bookmarks live in `data/starfin-dvd/bookmarks/{userId}/{discId}.json`. They survive
+Bookmarks live in `data/starbase/dvd-player/bookmarks/{userId}/{discId}.json`. They survive
 server restarts and rescans of unchanged ISOs. Removed-library/disc bookmarks are
 cleaned by background library maintenance. Changed-source, corrupt and
 incompatible native checkpoints are not offered for resume. The latest started

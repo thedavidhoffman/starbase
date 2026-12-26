@@ -6,7 +6,7 @@ Do not include source copies, source archives, build logs/records, developer
 documentation, or unused directories in the installed ZIP. The notes below
 describe the historical 0.1.18 package.
 
-For Jellyfin 12.0 on Windows x64. Stop Jellyfin, extract the whole ZIP into the existing Starfin DVD plugin directory, replacing the previous plugin files, and restart Jellyfin. Keep the `ffmpeg` folder beside `Starfin.Dvd.Plugin.dll`; it contains `ffmpeg.exe` and `LICENSE.txt`. Previous packages' root-level `ffmpeg.exe`, `runtimes` folder and `licenses/ffmpeg` folder are no longer used and can be removed after stopping Jellyfin. Existing ISO files and saved configuration remain in place. Do not install a second copy of the same plugin alongside the existing one.
+For Jellyfin 12.0 on Windows x64. Stop Jellyfin, extract the whole ZIP into the existing Starfin DVD plugin directory, replacing the previous plugin files, and restart Jellyfin. Keep the `ffmpeg` folder beside `Starbase.Plugin.dll`; it contains `ffmpeg.exe` and `LICENSE.txt`. Previous packages' root-level `ffmpeg.exe`, `runtimes` folder and `licenses/ffmpeg` folder are no longer used and can be removed after stopping Jellyfin. Existing ISO files and saved configuration remain in place. Do not install a second copy of the same plugin alongside the existing one.
 
 The plugin now includes its settings page and a DVD-capable FFmpeg. DVD reader discovery checks the bundled executable first, then Jellyfin's encoder and PATH. Reader selection is automatic; legacy saved FFmpeg overrides are ignored. The settings page reports the selected executable. Menu preview streaming continues to use Jellyfin's encoder.
 

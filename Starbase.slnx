@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="tests/Starbase.Dvd.Native.Checks/Starbase.Dvd.Native.Checks.csproj" />
+  <Project Path="src/Starbase.Dvd.NativeHost/Starbase.Dvd.NativeHost.csproj" />
+  <Project Path="tests/Starbase.Dvd.Metadata.Checks/Starbase.Dvd.Metadata.Checks.csproj" />
+  <Project Path="tests/Starbase.Dvd.Import.Checks/Starbase.Dvd.Import.Checks.csproj" />
+  <Project Path="src/Starbase.Dvd.Core/Starbase.Dvd.Core.csproj" />
+  <Project Path="src/Starbase.Plugin/Starbase.Plugin.csproj" />
+  <Project Path="tests/Starbase.Plugin.Checks/Starbase.Plugin.Checks.csproj" />
+  <Project Path="src/Starbase.Dvd.Inspect/Starbase.Dvd.Inspect.csproj" />
+  <Project Path="tests/Starbase.Dvd.Checks/Starbase.Dvd.Checks.csproj" />
+</Solution>

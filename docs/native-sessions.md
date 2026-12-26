@@ -55,7 +55,7 @@ pause state or errors remain revision-worthy even when the state name is unchang
 A newer revision alone is not a reason to restart menu media; retain it when its
 media sources are unchanged. `serverTimeUtc` sampling does not advance revisions.
 
-1. POST `Starfin/Dvd/Discs/{discId}/Sessions` with `{ "requestId": "<new UUID>" }`.
+1. POST `Starbase/Dvd/Discs/{discId}/Sessions` with `{ "requestId": "<new UUID>" }`.
    This UUID is also the session ID. A retry with the same UUID returns that session.
 2. Follow `statusPath`; poll while starting, preparing media or changing menus.
    A 250–500 ms interval during transitions is appropriate. Apply newer revisions;
@@ -262,8 +262,8 @@ source hash, and executable hash; the complete decoder directory is packaged.
 The native check suite validates the packet protocol. Additional media checks:
 
 ```text
-dotnet run -c Release --project tests/Starfin.Dvd.Native.Checks -- --media-bridge <ffmpeg> <isolated-output>
-dotnet run -c Release --project tests/Starfin.Dvd.Native.Checks -- --slang-transport <ffmpeg> <isolated-output>
+dotnet run -c Release --project tests/Starbase.Dvd.Native.Checks -- --media-bridge <ffmpeg> <isolated-output>
+dotnet run -c Release --project tests/Starbase.Dvd.Native.Checks -- --slang-transport <ffmpeg> <isolated-output>
 ```
 
 These cover exact RGBA/PCM round trips, unequal track lengths through the production
@@ -296,14 +296,14 @@ decoding. It fails with exit 69 on the old decoder and succeeds with the parser.
 The 2 KiB black-video fixture contains no disc content and is regenerated with:
 
 ```text
-ffmpeg -y -f lavfi -i color=black:size=32x32:rate=25 -t 1 -an -c:v mpeg2video -g 12 -f vob tests/Starfin.Dvd.Native.Checks/Fixtures/subtitle-black-video.vob
+ffmpeg -y -f lavfi -i color=black:size=32x32:rate=25 -t 1 -an -c:v mpeg2video -g 12 -f vob tests/Starbase.Dvd.Native.Checks/Fixtures/subtitle-black-video.vob
 ```
 
 To check another decoder against this same synthetic fixture, use
 `--generated-subtitle-check <decoder-executable>`. Run the additional local-capture regression with:
 
 ```text
-dotnet run -c Release --project tests/Starfin.Dvd.Native.Checks -- --subtitle-decoder-check <decoder-executable> <captured-source.vob> <source.json>
+dotnet run -c Release --project tests/Starbase.Dvd.Native.Checks -- --subtitle-decoder-check <decoder-executable> <captured-source.vob> <source.json>
 ```
 
 Use the capture harness's metadata and a sample containing fragmented subtitles

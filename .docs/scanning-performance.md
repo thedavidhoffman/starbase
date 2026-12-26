@@ -34,8 +34,8 @@ Reading the saved JSON bytes averaged 0.77 ms over 100 warm local-file reads in 
 Detailed timings are emitted as `timings.json` beside each run's `disc.json`. The benchmark artifacts live in ignored `artifacts/timing/`. Reproduce with the Release DLL rather than including `dotnet run` build time:
 
 ```powershell
-dotnet build src/Starfin.Dvd.Inspect -c Release
-dotnet src/Starfin.Dvd.Inspect/bin/Release/net10.0/Starfin.Dvd.Inspect.dll `
+dotnet build src/Starbase.Dvd.Inspect -c Release
+dotnet src/Starbase.Dvd.Inspect/bin/Release/net10.0/Starbase.Dvd.Inspect.dll `
   'X:\090 - The Robots of Death (special edition).iso' artifacts/timing/example
 ```
 

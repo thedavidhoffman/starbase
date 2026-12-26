@@ -36,7 +36,7 @@ fallbacks. Existing posters are retained during backfill. Alternative image
 galleries, episode art and chapter images are not downloaded.
 
 Original JPEG/PNG files are stored beside the shared title record at
-`starfin-dvd/metadata/{metadataId}/`. PNG transparency is preserved. Downloads are
+`starbase/dvd-player/metadata/{metadataId}/`. PNG transparency is preserved. Downloads are
 limited to 10 MiB each and validated through Jellyfin's image processor, with a
 40-megapixel limit and maximum 16,384 pixels per dimension.
 
@@ -51,7 +51,7 @@ background cleanup; existing unreferenced metadata starts that grace period when
 
 ## Client contract
 
-Library browsing (`GET /Starfin/Dvd/Libraries/{libraryId}`) returns lightweight
+Library browsing (`GET /Starbase/Dvd/Libraries/{libraryId}`) returns lightweight
 metadata: name, year, type, premiereDate, status and posterPath. Each disc entry
 also exposes `premiereDate` and a relative `metadataPath`. Related discs share
 the same metadata endpoint. Overview, credits, provider IDs and additional artwork
@@ -61,7 +61,7 @@ are excluded from browsing responses.
 when unavailable. It is not the DVD edition's release date. Clients can sort on
 this field and use `year` as a fallback without inventing a displayed month/day.
 
-Fetch `GET /Starfin/Dvd/Titles/{metadataId}/Metadata` for the full stored metadata
+Fetch `GET /Starbase/Dvd/Titles/{metadataId}/Metadata` for the full stored metadata
 object, including name/year/type/overview, provider IDs, identification status,
 posterPath and:
 
@@ -88,13 +88,13 @@ Example:
     "people": [{"name": "Example Actor", "type": "Actor", "role": "Captain", "sortOrder": 0, "providerIds": {}}]
   },
   "artwork": {
-    "Backdrop": "Starfin/Dvd/Images/Titles/00000000-0000-0000-0000-000000000001/Backdrop?tag=artwork-backdrop-example"
+    "Backdrop": "Starbase/Dvd/Images/Titles/00000000-0000-0000-0000-000000000001/Backdrop?tag=artwork-backdrop-example"
   }
 }
 ```
 
 Request images using `GET` or `HEAD` on
-`/Starfin/Dvd/Images/Titles/{metadataId}/{imageType}`, with the usual authenticated
+`/Starbase/Dvd/Images/Titles/{metadataId}/{imageType}`, with the usual authenticated
 MediaBrowser request. Append `width=...` (1–2048) to use Jellyfin's image cache for
 aspect-preserving resizing. Responses contain image bytes and use private
 one-hour caching. The URLs are relative to the configured Jellyfin base path;

@@ -98,7 +98,7 @@ class NativeSourceBundleTests(unittest.TestCase):
                 'tools/zig/windows.lock.json', 'tools/dvdnav/checkpoint.c',
                 'tools/dvdnav/native-packages.lock.json', 'tools/dvdnav/sources.lock.json',
                 'tools/dvdnav/README.md', 'tools/process-guard/process-guard.c',
-                'src/Starfin.Dvd.Plugin/LICENSE',
+                'src/Starbase.Plugin/LICENSE',
             ]
             for name in required:
                 with self.subTest(name=name):

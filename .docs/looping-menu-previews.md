@@ -13,7 +13,7 @@ Each video-bearing entry in `disc.menuAssets` now includes an optional string:
 
 ```json
 {
-  "previewLoop": "Starfin/Dvd/Demos/robots-of-death-special-edition/Loops/menu-vts02-s12177-e22614/index.m3u8"
+  "previewLoop": "Starbase/Dvd/Demos/robots-of-death-special-edition/Loops/menu-vts02-s12177-e22614/index.m3u8"
 }
 ```
 
@@ -31,9 +31,9 @@ relative to that playlist, such as `<generation>/segment-<sequence>.ts`.
 
 ## Endpoints and authentication
 
-- `GET Starfin/Dvd/Demos/{discId}/Loops/{assetId}/index.m3u8`: starts or joins the
+- `GET Starbase/Dvd/Demos/{discId}/Loops/{assetId}/index.m3u8`: starts or joins the
   asset's shared live stream. Returns `application/vnd.apple.mpegurl`.
-- `GET Starfin/Dvd/Demos/{discId}/Loops/{assetId}/{generation}/{fileName}`:
+- `GET Starbase/Dvd/Demos/{discId}/Loops/{assetId}/{generation}/{fileName}`:
   returns a completed MPEG-TS segment as `video/mp2t`.
 - Both require the current Jellyfin `Authorization: MediaBrowser Token="..."`
   header, and both return `Cache-Control: no-store`. No tokens appear in URLs.
@@ -104,7 +104,7 @@ segment requests refresh activity. A ten-second sweep stops streams idle for
 30-second restart cooldown; there is no automatic restart loop. Startup wait
 cancellation does not terminate a stream other viewers may be opening.
 
-Files live under `IApplicationPaths.TempDirectory/starfin-dvd-loops/<generation>/`.
+Files live under `IApplicationPaths.TempDirectory/starbase-dvd-loops/<generation>/`.
 Only component-owned GUID directories are eligible for deletion. Exclusive
 owner files protect active directories belonging to another server instance.
 Normal shutdown/disposal kills owned processes and removes their directories;

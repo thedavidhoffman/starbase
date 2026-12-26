@@ -42,7 +42,7 @@ Final Release solution build: **zero warnings and zero errors**.
 | Artwork browser | 14 |
 | **Total** | **296** |
 
-Build: `dotnet build Starfin.Dvd.slnx -c Release --no-restore`.
+Build: `dotnet build Starbase.slnx -c Release --no-restore`.
 Checks used the Release parser/import/metadata/plugin check executables, without
 live/catalog-data options, plus `node tests/folder-picker-checks.cjs` and
 `node tests/artwork-ui-checks.cjs`. Browser checks used headless Edge and isolated

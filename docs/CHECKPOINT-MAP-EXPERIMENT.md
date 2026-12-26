@@ -61,7 +61,7 @@ exit still requires a proven terminal destination.
 `DvdPlaybackPipeline` describes both filtered and unfiltered transport; renderer
 status reflects whether a renderer actually exists. Decoder and encoder argument
 construction are separate methods. The old timestamp mapper and its comparison
-pipeline live only in `tests/Starfin.Dvd.Native.Checks/LegacyTimeline`, preserving
+pipeline live only in `tests/Starbase.Dvd.Native.Checks/LegacyTimeline`, preserving
 historical regression scenarios without shipping that implementation.
 
 Roku DVD session requests parse fractional JSON values as doubles and preserve
@@ -117,13 +117,13 @@ not erase already observed mappings. Unknown source identity remains unmapped.
 Run the ordinary native checks, including the experimental index regressions:
 
 ```powershell
-dotnet run --project tests/Starfin.Dvd.Native.Checks -c Release --no-restore
+dotnet run --project tests/Starbase.Dvd.Native.Checks -c Release --no-restore
 ```
 
 Run a synthetic reset and duplicated-frame example (no DVD or FFmpeg needed):
 
 ```powershell
-dotnet run --project tests/Starfin.Dvd.Native.Checks -c Release --no-build -- --checkpoint-map-experiment tests/Starfin.Dvd.Native.Checks/Fixtures/CheckpointMap/config.json
+dotnet run --project tests/Starbase.Dvd.Native.Checks -c Release --no-build -- --checkpoint-map-experiment tests/Starbase.Dvd.Native.Checks/Fixtures/CheckpointMap/config.json
 ```
 
 Reports use create-new semantics. For repeat runs, copy the configuration to a

@@ -18,7 +18,7 @@ and patch, and run `makepkg-mingw`. The lock files record original source URLs a
 SHA-256 values. Consult the accompanying upstream licenses for their terms.
 
 The managed helper source and linked Core files remain in the repository. With
-.NET 10 SDK, run `dotnet build src/Starfin.Dvd.NativeHost -c Release` from the
+.NET 10 SDK, run `dotnet build src/Starbase.Dvd.NativeHost -c Release` from the
 repository root. The helper uses the repository's GPL license. Native DLLs must
 be next to the helper executable. The main plugin invokes it from `dvdnav/`.
 

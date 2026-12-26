@@ -3,7 +3,7 @@
 
 # Scanned library client contract â€” 0.1.18
 
-The only discovery path is `Starfin/Dvd/Libraries`. `/Demos` and its media/playback
+The only discovery path is `Starbase/Dvd/Libraries`. `/Demos` and its media/playback
 routes are removed. All scanned discs use the generic navigation interpreter.
 
 Old reviewed results return `navigationStatus: "rescan-required"` in both the title
@@ -23,7 +23,7 @@ does not implement Jellyfin library-specific user restrictions.
 
 ## Discovery and navigation
 
-1. GET `Starfin/Dvd/Libraries` returns `schemaVersion: starfin-dvd-library-catalog/1`
+1. GET `Starbase/Dvd/Libraries` returns `schemaVersion: starfin-dvd-library-catalog/1`
    and `libraries: [{id, name, libraryPath, titleCount}]` for enabled folders.
 2. GET each selected `libraryPath` returns `schemaVersion: starfin-dvd-library/1`,
    `id`, `name`, and flat `titles: [{id, name, year, posterPath, manifestPath,
@@ -54,14 +54,14 @@ Follow returned paths instead of constructing demo URLs. Paths are relative to
 the configured Jellyfin server base URL, including any base path (for example,
 `https://host/jellyfin/`); do not resolve them against the domain root.
 
-- Images/MP4: `Starfin/Dvd/Discs/{id}/Assets/{generation}/{fileName}` supports
+- Images/MP4: `Starbase/Dvd/Discs/{id}/Assets/{generation}/{fileName}` supports
   authenticated GET, HEAD and ranges. Only published JPG/MP4 assets are accessible.
-- Menu `previewLoop`: `Starfin/Dvd/Discs/{id}/Loops/{generation}~{assetId}/index.m3u8`.
+- Menu `previewLoop`: `Starbase/Dvd/Discs/{id}/Loops/{generation}~{assetId}/index.m3u8`.
   This uses the existing live HLS implementation, optimized imported MP4s, audio,
   increasing sequence numbers and idle cleanup. Resolve segment references
   relative to the playlist URL. Disable client looping and seeking, enable audio,
   and retain the still-image fallback while loading/buffering.
-- `playback.startPath`: `Starfin/Dvd/Discs/{id}/Playback`. POST the same UUID
+- `playback.startPath`: `Starbase/Dvd/Discs/{id}/Playback`. POST the same UUID
   `requestId`, title/chapter/audio selection contract used for demos. Follow the
   returned status, playlist, heartbeat and stop paths. Send heartbeats every 30
   seconds while playing and DELETE the stop path on exit. See
@@ -83,7 +83,7 @@ authentication, session ownership, retry and cleanup. Migration checks verify re
 navigation cannot be served or played. Test authentication is not a device check.
 
 ```powershell
-dotnet run --project tests/Starfin.Dvd.Plugin.Checks -c Release -- --catalog-data <isolated-import-data-directory> --library-live
+dotnet run --project tests/Starbase.Plugin.Checks -c Release -- --catalog-data <isolated-import-data-directory> --library-live
 ```
 
 Use only an isolated workspace copy: the migration harness temporarily adds and removes

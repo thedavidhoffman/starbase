@@ -14,7 +14,7 @@ lock = json.loads(Path('/repo/tools/slangfx/linux.lock.json').read_text())
 # optional frame image is disabled (use_frame=0), yet shaderc retains its sampler.
 # Remove ONLY that disabled image overlay in the disposable Linux source copy.
 # This preserves the active CRT effect and the untouched Windows/original preset.
-shader = Path('/work/repo/src/Starfin.Dvd.NativeHost/Shaders/newpixie/shaders/newpixie/newpixie-crt.slang')
+shader = Path('/work/repo/src/Starbase.Dvd.NativeHost/Shaders/newpixie/shaders/newpixie/newpixie-crt.slang')
 original = shader.read_text()
 assert '#pragma parameter use_frame "Use Frame Image" 0.0' in original
 patched = original.replace('layout(set = 0, binding = 5) uniform sampler2D frametexture;',

@@ -114,7 +114,7 @@ not block the picker or invalidate its queued command through revision changes.
 Replacement menus still invalidate those choices.
 
 An optional native regression check runs against a read-only DVD ISO without an
-encoder: `Starfin.Dvd.Native.Checks --menu-selection-native <host-config.json>`.
+encoder: `Starbase.Dvd.Native.Checks --menu-selection-native <host-config.json>`.
 The config accepts `menuButtons` (an array of button numbers to reach a menu with
 a forced default and an alternative selection), plus the usual native host paths
 and `checkpointEnabled: true`. Full Circle uses `[2]`. It reproduces the raw

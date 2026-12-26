@@ -34,7 +34,7 @@ def check(path, runtime):
             if entries[name].file_size == 0:
                 raise ValueError(f'Empty package file: {name}')
         if runtime == 'linux-x64':
-            executables = {'dvdnav/Starfin.Dvd.NativeHost', 'dvdnav/dvd-process-guard',
+            executables = {'dvdnav/Starbase.Dvd.NativeHost', 'dvdnav/dvd-process-guard',
                            'dvdnav/createdump', 'dvdnav/decoder/ffmpeg', 'dvdnav/decoder/dvd-media-bridge',
                            'dvdnav/slangfx/slangfx', 'dvdnav/slangfx/slangfx.bin',
                            'ffmpeg/ffmpeg', 'ffmpeg/ffmpeg.bin'}

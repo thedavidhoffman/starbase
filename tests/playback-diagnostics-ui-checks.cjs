@@ -45,7 +45,7 @@ const server = require('./config-preview.cjs');
             await toggle.click();
             await page.waitForFunction(() => typeof diagnosticFixture.release === 'function');
             await page.evaluate(reopen => {
-                const config = document.querySelector('#StarfinDvdConfigPage');
+                const config = document.querySelector('#StarbaseDvdPlayerPage');
                 config.dispatchEvent(new Event('pagehide'));
                 if (reopen) {
                     config.dispatchEvent(new Event('pageshow'));
@@ -57,7 +57,7 @@ const server = require('./config-preview.cjs');
             if (!reopenBeforeCompletion) {
                 await page.waitForFunction(previous => diagnosticFixture.enabled !== previous, previous);
                 await page.evaluate(() => {
-                    document.querySelector('#StarfinDvdConfigPage').dispatchEvent(new Event('pageshow'));
+                    document.querySelector('#StarbaseDvdPlayerPage').dispatchEvent(new Event('pageshow'));
                     document.querySelector('#starfinLogsTab').click();
                 });
             }

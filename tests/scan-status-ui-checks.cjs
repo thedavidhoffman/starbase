@@ -66,7 +66,7 @@ async function checkLibraryDropdown(page) {
 
     await dropdown.selectOption('library-two');
     await page.evaluate(() => {
-        document.querySelector('#StarfinDvdConfigPage').dispatchEvent(new Event('pageshow'));
+        document.querySelector('#StarbaseDvdPlayerPage').dispatchEvent(new Event('pageshow'));
     });
     await expect(page.locator('#libraryScan')).toBeEnabled();
     await expect(dropdown).toHaveValue('library-two');

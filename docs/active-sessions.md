@@ -6,7 +6,7 @@ selected/applied filter, and last activity. The visible client column shows devi
 name, app name, and version; device IDs remain in the API and diagnostic logs rather
 than the row text. It covers this plugin's DVD playback only.
 
-`GET /Starfin/Dvd/Configuration/ActiveSessions` requires elevated Jellyfin access and
+`GET /Starbase/Dvd/Configuration/ActiveSessions` requires elevated Jellyfin access and
 returns `{ "sessions": [...] }` with `Cache-Control: no-store`. See `openapi.yaml` for
 the response contract. The manager copies an allowlisted snapshot under each session's
 lock; the controller resolves current user names after those locks are released.

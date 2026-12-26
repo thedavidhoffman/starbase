@@ -10,7 +10,7 @@ of the saved menu button after each return. It requires working Vulkan.
 2. Run `tests/filter-menu-fixture.sh` in `starfin-dvd-linux-builder:alpha01`, with
    that directory mounted at `/out` and the repository mounted read-only at `/repo`.
    This authors `test.iso` with a real interactive Play button.
-3. Build `tests/Starfin.Dvd.Native.Checks` in Release. Its output must contain the
+3. Build `tests/Starbase.Dvd.Native.Checks` in Release. Its output must contain the
    checkpoint-enabled libdvdnav and its dependencies, plus the Slang runtime.
    On Windows, use `artifacts/native-checkpoint/win-x64/libdvdnav-4.dll`, not the
    upstream DLL without the checkpoint extension.

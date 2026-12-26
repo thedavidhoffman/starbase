@@ -12,7 +12,7 @@ or request the playlist while starting; report errors and respect retry response
 POST heartbeat every 30 seconds, including while paused. DELETE stopPath on exit.
 Idle sessions expire after 120 seconds; concurrent playback remains bounded.
 
-All routes are under `Starfin/Dvd/Discs/{id}/Playback` and require Jellyfin
+All routes are under `Starbase/Dvd/Discs/{id}/Playback` and require Jellyfin
 authentication. Sessions are bound to the authenticated token. Resolve returned
 paths against the configured Jellyfin base URL, preserving its base path; resolve
 relative segments against the playlist URL. Authenticate segments as well.

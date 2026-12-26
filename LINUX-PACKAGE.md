@@ -1,6 +1,6 @@
 # Linux x64 plugin
 
-Package: `Starfin.Dvd.Plugin-linux-x64.beta.0.1.zip`.
+Package: `Starbase.Plugin-linux-x64.beta.0.1.zip`.
 Title playback supports None or one selected Slang preset. Filter changes use
 checkpoint-based replacement streams; filters do not cycle. Filtered output is
 720 lines high. There is no libplacebo fallback.
@@ -16,13 +16,13 @@ Alpine/musl containers are not supported by this package.
 1. Set up the official Jellyfin container with persistent `/config` and `/cache`
    mounts. Mount your DVD folder read-only, for example at `/media/dvd`.
 2. Stop the container. In the host folder mapped to `/config`, create
-   `plugins/Starfin DVD` and extract the entire ZIP into that folder.
-   `meta.json` and `Starfin.Dvd.Plugin.dll` must be directly inside it.
+   `plugins/Starbase` and extract the entire ZIP into that folder.
+   `meta.json` and `Starbase.Plugin.dll` must be directly inside it.
 3. Preserve ZIP executable permissions. If your extraction utility strips them,
-   run `chmod +x` on `dvdnav/Starfin.Dvd.NativeHost`, `ffmpeg/ffmpeg`, and
+   run `chmod +x` on `dvdnav/Starbase.Dvd.NativeHost`, `ffmpeg/ffmpeg`, and
    `ffmpeg/ffmpeg.bin`, `dvdnav/slangfx/slangfx`, and `dvdnav/slangfx/slangfx.bin`. The container user needs read/execute access to the package
    and write access to its `/config` and `/cache` folders.
-4. Start Jellyfin and confirm **Starfin DVD** loads. Add the container-side DVD
+4. Start Jellyfin and confirm **Starbase** loads. Add the container-side DVD
    path (such as `/media/dvd`) in the plugin configuration, then scan.
 
 The package includes FFmpeg, DVD libraries, and a self-contained .NET 10 helper.

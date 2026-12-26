@@ -11,9 +11,9 @@ def copy(source, target):
 
 def stage(repo, helper, target, runtime):
     windows = runtime == 'win-x64'
-    names = ['Starfin.Dvd.NativeHost' + ('.exe' if windows else ''),
-             'Starfin.Dvd.NativeHost.dll', 'Starfin.Dvd.NativeHost.pdb',
-             'Starfin.Dvd.NativeHost.deps.json', 'Starfin.Dvd.NativeHost.runtimeconfig.json']
+    names = ['Starbase.Dvd.NativeHost' + ('.exe' if windows else ''),
+             'Starbase.Dvd.NativeHost.dll', 'Starbase.Dvd.NativeHost.pdb',
+             'Starbase.Dvd.NativeHost.deps.json', 'Starbase.Dvd.NativeHost.runtimeconfig.json']
     for name in names:
         copy(helper / name, target / name)
     if not windows:
@@ -33,7 +33,7 @@ def stage(repo, helper, target, runtime):
             for path in (slang / folder).iterdir():
                 if path.is_file():
                     copy(path, target / 'slangfx' / folder / path.name)
-    shaders = repo / 'src/Starfin.Dvd.NativeHost/Shaders'
+    shaders = repo / 'src/Starbase.Dvd.NativeHost/Shaders'
     for path in shaders.rglob('*'):
         if path.is_file() and (path.suffix in {'.slang', '.slangp', '.png'} or path.name in {'LICENSE', 'COPYING', 'NOTICE'}):
             copy(path, target / 'slangfx' / path.relative_to(shaders))

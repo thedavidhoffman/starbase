@@ -7,12 +7,14 @@ metadata and licensing files remain at project roots.
 | --- | --- |
 | Core | `Disc`: inspection, readers and models; `Menus`: extraction, assets and highlights; `Timeline`: authored timing; `Encoding`: policy and filter catalog; `Processes`: process ownership and cleanup |
 | NativeHost | `Navigation`: engine, all engine partials and native bindings; `Playback`: pipelines, buffering, rendering and diagnostics; `Timeline`: measurements and checkpoints; `Extraction`: menu extraction; `Shaders`: shader assets |
-| Plugin | `Controllers`: HTTP endpoints; `Playback`: sessions, menu loops and bookmarks; `Library`: catalog, storage and cleanup; `Import`: scanning and generated assets; `Metadata`: lookup, enrichment and storage; `Artwork`: artwork and highlights; `Configuration`: settings and capabilities |
+| Plugin | `Pages` holds the Starbase landing page, `Assets` holds its graphics and the plugin image, and `Controllers` serves feature images. `Configuration` holds the Jellyfin plugin settings contract. |
+| Plugin / Modules / DvdPlayer | Owns the DVD settings page, controllers, default library artwork, configuration, scanning, library storage, metadata, and playback sessions. |
 | Inspect | Three source files remain at the root: CLI entry point, asset exporter and report writer |
 
-Plugin namespaces follow their folders. `ServiceRegistrator` remains at the
-Plugin root and contains dependency registration; disc-provider contracts live
-in `Library`. Core retains the shared `Starfin.Dvd` namespace. NativeHost retains
+Plugin namespaces follow their folders. Jellyfin calls the root `ServiceRegistrator`,
+which delegates DVD registration to the module's `AddDvdPlayer()` method.
+Disc-provider contracts live in the module's `Library` folder. Core retains
+the shared `Starbase.Dvd` namespace. NativeHost retains
 its existing type namespaces. Keep every partial class in one folder and namespace.
 
 NativeHost and its checks compile selected Core sources directly. When moving a

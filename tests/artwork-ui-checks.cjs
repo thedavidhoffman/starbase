@@ -12,19 +12,19 @@ const server = require('./config-preview.cjs');
         const errors = []; page.on('pageerror', e => errors.push(e.message));
         let libraries = ['Doctor Who', 'Disney', 'DVD ISO'], custom = {}, fail = false, uploads = 0;
         const data = () => {
-            const entry = (name, key) => ({ name, canReset: !!custom[key], imagePath: 'Starfin/Dvd/Images/' + key + '?tag=' + (custom[key] || 'default') });
+            const entry = (name, key) => ({ name, canReset: !!custom[key], imagePath: 'Starbase/Dvd/Images/' + key + '?tag=' + (custom[key] || 'default') });
             return { home: entry('DVD collection', 'Home'), libraries: libraries.map((name, i) => ({ id: 'library-' + i, artwork: entry(name, 'Libraries/library-' + i) })) };
         };
-        await page.route('**/Starfin/Dvd/Configuration/Artwork**', async route => {
+        await page.route('**/Starbase/Dvd/Configuration/Artwork**', async route => {
             if (fail) return route.fulfill({ status: 400, json: { message: 'Choose a valid image.' } });
             const req = route.request(), key = new URL(req.url()).pathname.split('/Artwork/')[1];
             if (req.method() === 'PUT') { uploads++; custom[key] = String(uploads); check(req.postDataBuffer().includes(Buffer.from('name="image"')), 'Upload uses multipart image field'); }
             if (req.method() === 'DELETE') delete custom[key];
             await route.fulfill({ json: data() });
         });
-        await page.route('**/Starfin/Dvd/Images/**', async route => {
+        await page.route('**/Starbase/Dvd/Images/**', async route => {
             assert.equal(route.request().headers().authorization, 'MediaBrowser Token="preview-only"');
-            await route.fulfill({ contentType: 'image/png', body: fs.readFileSync('src/Starfin.Dvd.Plugin/Assets/default-library.png') });
+            await route.fulfill({ contentType: 'image/png', body: fs.readFileSync('src/Starbase.Plugin/Modules/DvdPlayer/Assets/default-library.png') });
         });
         await page.goto(`http://127.0.0.1:${server.address().port}/`);
         await page.locator('#starfinArtworkTab').click();
@@ -34,7 +34,7 @@ const server = require('./config-preview.cjs');
         check(await page.getByRole('button', { name: 'Reset to default' }).count() === 0, 'Defaults have no reset button');
         check(!await page.locator('#starfinArtworkPanel').innerText().then(t => /Custom artwork|Default artwork\s*\n/.test(t)), 'No artwork status badges');
         await page.screenshot({ path: 'artifacts/ui-checks/artwork-desktop.png', fullPage: true });
-        const file = 'src/Starfin.Dvd.Plugin/Assets/default-library.png';
+        const file = 'src/Starbase.Plugin/Modules/DvdPlayer/Assets/default-library.png';
         const chooser = page.waitForEvent('filechooser');
         await page.locator('#starfinArtworkHome').getByRole('button', { name: 'Change image' }).click();
         await (await chooser).setFiles(file);

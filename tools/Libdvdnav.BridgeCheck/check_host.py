@@ -4,7 +4,7 @@ repo = pathlib.Path(__file__).resolve().parents[2]
 button = int(sys.argv[2]) if len(sys.argv) > 2 else 1
 out = repo / ('artifacts/native-host-check-' + str(button))
 out.mkdir(parents=True, exist_ok=True)
-host = repo / 'src/Starfin.Dvd.NativeHost/bin/Release/net10.0/Starfin.Dvd.NativeHost.exe'
+host = repo / 'src/Starbase.Dvd.NativeHost/bin/Release/net10.0/Starbase.Dvd.NativeHost.exe'
 config = out / 'host.json'
 config.write_text(json.dumps(dict(iso=sys.argv[1], ffmpeg=str(repo/'tools/ffmpeg/win-x64/ffmpeg.exe'), output=str(out))))
 events = queue.Queue()

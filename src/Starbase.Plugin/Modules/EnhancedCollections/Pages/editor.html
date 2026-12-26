@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Template editor</title></head>
+<body>
+<div id="StarbaseTemplateEditor" data-role="page" class="page type-interior pluginConfigurationPage">
+    <style>
+        #StarbaseTemplateEditor .content-primary { max-width: 76rem; }
+        #StarbaseTemplateEditor a { color: inherit; }
+        #StarbaseTemplateEditor button, #StarbaseTemplateEditor select { font: inherit; color: inherit; cursor: pointer; }
+        #StarbaseTemplateEditor button { border: 1px solid #8886; border-radius: .45rem; padding: .45em .8em; background: #343942; }
+        #StarbaseTemplateEditor button:focus-visible, #StarbaseTemplateEditor select:focus-visible { outline: 2px solid #afc4ff; outline-offset: 2px; }
+        #StarbaseTemplateEditor.pointer-input .menu button:focus { outline: none; }
+        #StarbaseTemplateEditor .paper input:focus, #StarbaseTemplateEditor .paper textarea:focus { outline: none; box-shadow: none; }
+        #StarbaseTemplateEditor button:disabled { opacity: .55; cursor: default; }
+        #StarbaseTemplateEditor .primary { background: #c6d5ff; color: #17223d; border-color: transparent; font-weight: 650; }
+        #StarbaseTemplateEditor .toolbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; padding: .55rem .8rem; background: #232831; border-radius: .55rem; }
+        #StarbaseTemplateEditor .toolbar h1 { margin: 0 auto 0 0; font-size: 1.1rem; }
+        #StarbaseTemplateEditor select { max-width: min(15rem, 95%); padding: .45rem; border-radius: .35rem; background: #292e36; }
+        #StarbaseTemplateEditor { --handle-gutter: 2.25rem; --card-inset: .75rem; --section-edge: 3px; }
+        #StarbaseTemplateEditor .workspace { margin-top: .6rem; display: grid; grid-template-columns: clamp(12rem,20vw,16rem) minmax(0,1fr); background: #171b22; border-radius: .6rem; }
+        #StarbaseTemplateEditor .sidebar { position: sticky; top: 4rem; align-self: start; max-height: calc(100vh - 5rem); overflow-y: auto; padding: 1rem .65rem; border-inline-end: 1px solid #ffffff16; min-width: 0; }
+        #StarbaseTemplateEditor .sidebar h2 { font-size: .9rem; margin: .25rem .5rem .75rem; }
+        #StarbaseTemplateEditor .nav-row { display: flex; align-items: center; border-radius: .4rem; }
+        #StarbaseTemplateEditor .nav-row.selected { background: #273d49; color: #d4f5ff; }
+        #StarbaseTemplateEditor .nav-name { text-align: start; overflow-wrap: anywhere; min-width: 0; flex: 1; background: transparent; border: 0; }
+        #StarbaseTemplateEditor .editor-dialog { box-sizing: border-box; width: min(24rem, calc(100% - 2rem)); padding: 1.25rem; margin: auto; background: #232831; color: #f3f3f3; border: 1px solid #68717f; border-radius: .6rem; }
+        #StarbaseTemplateEditor .editor-dialog::backdrop { background: #0009; }
+        #StarbaseTemplateEditor .editor-dialog h2 { margin: 0 0 1rem; font-size: 1.2rem; }
+        #StarbaseTemplateEditor .delete-dialog { overflow-wrap: anywhere; }
+        #StarbaseTemplateEditor .delete-dialog .destructive { background: #963b40; color: white; }
+        #StarbaseTemplateEditor .name-dialog input { box-sizing: border-box; width: 100%; padding: .5rem; margin-top: .35rem; font: inherit; }
+        #StarbaseTemplateEditor .dialog-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+        #StarbaseTemplateEditor .nav-toggle { display: none; }
+        @media(max-width: 48rem) {
+            #StarbaseTemplateEditor .workspace { display: block; }
+            #StarbaseTemplateEditor .sidebar { border: 0; position: static; }
+            #StarbaseTemplateEditor .nav-toggle { display: inline-block; }
+            #StarbaseTemplateEditor .sidebar:not(.open) { display: none; }
+        }
+        #StarbaseTemplateEditor .paper { min-width: 0; min-height: 65vh; box-sizing: border-box; background: #1c1e22; color: #f3f3f3; padding: clamp(1.5rem, 4vw, 3rem) clamp(.5rem, 3vw, 2rem); }
+        #StarbaseTemplateEditor .document-header, #StarbaseTemplateEditor [role="status"] { margin-inline-start: var(--handle-gutter); }
+        #StarbaseTemplateEditor .paper input, #StarbaseTemplateEditor textarea { color: inherit; font: inherit; background: transparent; border: 0; box-sizing: border-box; width: 100%; }
+        #StarbaseTemplateEditor .paper input { padding: 0; min-width: 0; }
+        #StarbaseTemplateEditor .paper [data-field="name"] { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; line-height: 1.2; }
+        #StarbaseTemplateEditor .byline { display: flex; align-items: baseline; gap: .35em; color: #b4bbc6; margin-top: .45rem; }
+        #StarbaseTemplateEditor input::placeholder, #StarbaseTemplateEditor textarea::placeholder { color: #a2a8b2; opacity: 1; }
+        #StarbaseTemplateEditor [data-sections] { display: grid; gap: .7rem; margin-top: .8rem; }
+        #StarbaseTemplateEditor [data-section] { --section-start: -.5rem; position: relative; min-width: 0; scroll-margin-top: 6rem; padding: .55rem .5rem; padding-left: calc(.5rem + var(--section-edge) - 1px); margin: 0 -.5rem 0 var(--section-start); border: 1px solid transparent; }
+        /* Both section styles mark selection at the same editor gutter coordinate. */
+        #StarbaseTemplateEditor [data-section]::before { content: ""; position: absolute; top: -1px; bottom: -1px; left: calc(-.5rem - var(--section-start) - 1px); border-left: var(--section-edge) solid #ffffff18; pointer-events: none; }
+        /* Align the frame to the image column, beyond the editor's grip gutter. */
+        #StarbaseTemplateEditor [data-section].section-card { --section-start: calc(var(--section-edge) + var(--handle-gutter) + var(--card-inset)); margin-top: var(--card-inset); margin-right: calc(1px + var(--card-inset)); border-color: #ffffff18; border-radius: .5rem; background-color: #202329; }
+        #StarbaseTemplateEditor [data-section].selected::before { border-left-color: #52707c; }
+        #StarbaseTemplateEditor .block { display: grid; grid-template-columns: var(--handle-gutter) minmax(0,1fr); grid-template-rows: 1lh auto; line-height: 1.6; }
+        #StarbaseTemplateEditor .block > .handle { grid-area: 1 / 1; align-self: center; line-height: 1; }
+        #StarbaseTemplateEditor .block > textarea { grid-area: 1 / 2 / span 2; }
+        #StarbaseTemplateEditor .columns { grid-area: 1 / 2 / span 2; display: grid; gap: .65rem; min-width: 0; }
+        #StarbaseTemplateEditor .cell { display: flex; flex-direction: column; min-width: 0; padding: .4rem; border: 1px solid #ffffff20; border-radius: .4rem; }
+        #StarbaseTemplateEditor .cell > .section-tools { align-self: flex-start; margin-inline-start: 0; margin-block-start: auto; max-width: 100%; box-sizing: border-box; }
+        #StarbaseTemplateEditor .active-cell > .block:has(+ .section-tools) { margin-block-end: .7rem; }
+        #StarbaseTemplateEditor .cell:not(.active-cell):has(> .block) > .section-tools { display: none; }
+        @media(max-width: 36rem) { #StarbaseTemplateEditor .columns { grid-template-columns: 1fr !important; } }
+        #StarbaseTemplateEditor .block > img { grid-area: 1 / 2 / span 2; max-width: 100%; max-height: 32rem; justify-self: start; border: 0; border-radius: 0; }
+        #StarbaseTemplateEditor .block > img.card-image { margin: var(--card-inset) var(--card-inset) 0; max-width: calc(100% - 2 * var(--card-inset)); box-sizing: border-box; border: 1px solid #d6d8dc; border-radius: .9rem; }
+        #StarbaseTemplateEditor .section-tools { display: flex; align-items: center; flex-wrap: wrap; width: fit-content; gap: .25rem; padding: .22rem; margin: .7rem 0 .1rem var(--handle-gutter); border: 1px solid #ffffff28; border-radius: .5rem; }
+        #StarbaseTemplateEditor .section-tools[hidden] { display: none; }
+        #StarbaseTemplateEditor .block + .block { margin-top: .6rem; }
+        #StarbaseTemplateEditor .handle { touch-action: none; cursor: grab; background: transparent; color: #bac2d2; border-color: transparent; padding: .15rem .4rem; font-size: 1.2rem; }
+        #StarbaseTemplateEditor .handle:active { cursor: grabbing; }
+        #StarbaseTemplateEditor .handle, #StarbaseTemplateEditor.dragging * { user-select: none; -webkit-user-select: none; }
+        #StarbaseTemplateEditor .handle { -webkit-tap-highlight-color: transparent; }
+        #StarbaseTemplateEditor .drag-source { opacity: .45; }
+        #StarbaseTemplateEditor .drag-ghost { position: fixed; inset: 0 auto auto 0; z-index: 10; margin: 0; box-sizing: border-box; overflow: hidden; max-height: 80vh; background: #303743; color: #f3f3f3; outline: 1px solid #8594ae; border: 0; padding: 0; border-radius: .35rem; opacity: .86; box-shadow: 0 .65rem 1.5rem #0007; pointer-events: none; }
+        #StarbaseTemplateEditor .drag-ghost * { pointer-events: none; }
+        #StarbaseTemplateEditor textarea { resize: none; overflow: hidden; line-height: 1.6; padding: 0; }
+        #StarbaseTemplateEditor textarea.text { max-width: 75ch; }
+        #StarbaseTemplateEditor .block:has(> .heading1) { font-size: 2rem; font-weight: 700; }
+        #StarbaseTemplateEditor .block:has(> .heading2) { font-size: 1.55rem; font-weight: 650; }
+        #StarbaseTemplateEditor .block:has(> .heading3) { font-size: 1.2rem; font-weight: 650; }
+        #StarbaseTemplateEditor .add-block, #StarbaseTemplateEditor .add-section { background: transparent; color: #bec6d3; font-size: .85rem; }
+        #StarbaseTemplateEditor .add-block { border: 0; padding: .2rem .45rem; }
+        #StarbaseTemplateEditor .section-tools button:hover { color: white; background: #2a3038; }
+        #StarbaseTemplateEditor .add-section { margin: .75rem .35rem; }
+        @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+            #StarbaseTemplateEditor .block:not(:hover):not(:focus-within) > .handle { opacity: 0; }
+        }
+        #StarbaseTemplateEditor .menu { position: fixed; z-index: 3; background: #313640; padding: .35rem; border: 1px solid #68717f; border-radius: .5rem; box-shadow: 0 .4rem 1.3rem #0005; max-height: 45vh; overflow: auto; }
+        #StarbaseTemplateEditor .menu button { display: block; text-align: left; width: 100%; background: transparent; border: 0; }
+        #StarbaseTemplateEditor .menu button:hover { background: #475164; }
+        #StarbaseTemplateEditor .style-trigger::after { content: '›'; margin-inline-start: 1rem; }
+        #StarbaseTemplateEditor .style-flyout { z-index: 4; min-width: 8.5rem; }
+        #StarbaseTemplateEditor .style-flyout [aria-checked=true]::after { content: '✓'; float: right; }
+        #StarbaseTemplateEditor .drop-before { box-shadow: inset 0 3px #a4baff; }
+        #StarbaseTemplateEditor .drop-after { box-shadow: inset 0 -3px #a4baff; }
+        #StarbaseTemplateEditor [role="status"] { margin-block: .75rem; }
+    </style>
+    <div data-role="content"><div class="content-primary">
+        <a data-back href="#/configurationpage?name=starbase-enhanced-collections">← Enhanced Collections</a>
+        <div class="toolbar">
+            <h1>Template editor</h1>
+            <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="sb-section-nav">Sections</button>
+            <select aria-label="Choose template"></select>
+            <button type="button" class="primary" data-save>Save</button>
+        </div>
+        <div class="workspace">
+        <nav class="sidebar" id="sb-section-nav" aria-label="Sections">
+            <h2>Sections</h2>
+            <div data-navigation></div>
+            <button type="button" class="add-section">+ Add section</button>
+        </nav>
+        <div class="paper">
+            <div class="document-header">
+                <input aria-label="Template name" data-field="name" placeholder="Untitled collection" required>
+                <div class="byline"><span aria-hidden="true">by</span><input aria-label="Author" data-field="author" placeholder="Author" required></div>
+            </div>
+            <div data-sections></div>
+            <div role="status" aria-live="polite"></div>
+        </div></div>
+        <dialog class="editor-dialog name-dialog" aria-labelledby="sb-naming-title">
+            <form class="name-form">
+                <h2 id="sb-naming-title">Add section</h2>
+                <label>Section name<input required autofocus></label>
+                <div class="dialog-actions">
+                    <button type="button" data-cancel>Cancel</button>
+                    <button type="submit" class="primary">Add</button>
+                </div>
+            </form>
+        </dialog>
+        <dialog class="editor-dialog delete-dialog" aria-labelledby="sb-delete-title" aria-describedby="sb-delete-detail">
+            <h2 id="sb-delete-title"></h2>
+            <p id="sb-delete-detail"></p>
+            <div class="dialog-actions">
+                <button type="button" autofocus>Cancel</button>
+                <button type="button" class="destructive">Delete</button>
+            </div>
+        </dialog>
+        <div class="menu" hidden></div>
+        <div class="menu style-flyout" id="sb-text-options" role="menu" hidden></div>
+    </div></div>
+    <script>
+    (function () {
+        const page = document.getElementById('StarbaseTemplateEditor');
+        page.addEventListener('pointerdown', () => page.classList.add('pointer-input'), true);
+        page.addEventListener('keydown', () => page.classList.remove('pointer-input'), true);
+        const find = selector => page.querySelector(selector);
+        const sections = find('[data-sections]'), menu = find('.menu');
+        const flyout = find('.style-flyout');
+        const picker = find('select'), name = find('[data-field="name"]'), author = find('[data-field="author"]');
+        const status = find('[role="status"]'), save = find('[data-save]');
+        const nav = find('[data-navigation]'), sidebar = find('.sidebar'), navToggle = find('.nav-toggle');
+        const nameDialog = find('.name-dialog'), nameForm = nameDialog.querySelector('form'), sectionName = nameForm.querySelector('input');
+        const deleteDialog = find('.delete-dialog'), addButtons = new WeakMap();
+        const confirmDelete = deleteDialog.querySelector('.destructive');
+        deleteDialog.querySelector('[autofocus]').onclick = () => deleteDialog.close();
+        let activeSection, namingSection, starterHeading;
+        const types = { heading1: 'Heading 1', heading2: 'Heading 2', heading3: 'Heading 3', text: 'Text' };
+        const layouts = {'1:2':'Narrow left (1/3 • 2/3)','1:1':'Equal (1/2 • 1/2)','2:1':'Narrow right (2/3 • 1/3)'};
+        const blockNodes = new WeakMap(), containerItems = new WeakMap();
+        let activeCell;
+        function leafItems(section) {
+            return section.items.flatMap(i=>i.type === 'columns' ? i.cells.flatMap(c=>c.items) : [i]);
+        }
+        const initialRevision = '00000000-0000-0000-0000-000000000000';
+        let doc, id, dirty, busy, anchor, drag;
+        function newId() {
+            // Jellyfin may be served over HTTP, where crypto.randomUUID is unavailable.
+            const b = crypto.getRandomValues(new Uint8Array(16));
+            b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+            const h = Array.from(b, n => n.toString(16).padStart(2, '0')).join('');
+            return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-');
+        }
+        const imageCache = new Map();
+        function releaseImage(path) {
+            const entry = imageCache.get(path);
+            if (entry?.url) URL.revokeObjectURL(entry.url);
+            imageCache.delete(path);
+        }
+        function authorization() { return 'MediaBrowser Token="' + ApiClient.accessToken() + '"'; }
+        async function displayImage(img,path) {
+            let entry = imageCache.get(path);
+            try {
+                if (!entry) {
+                    entry = {};
+                    imageCache.set(path,entry);
+                    const url = ApiClient.getUrl('Starbase/EnhancedCollections/Templates/'+id+'/'+path);
+                    entry.loading = fetch(url,{headers:{Authorization:authorization()}}).then(async response => {
+                        if (!response.ok) throw new Error('Could not load image.');
+                        const blob = await response.blob();
+                        if (imageCache.get(path) === entry) entry.url = URL.createObjectURL(blob);
+                    });
+                }
+                if (!entry.url) await entry.loading;
+                if (entry.url && imageCache.get(path) === entry) img.src = entry.url;
+            } catch {
+                if (imageCache.get(path) === entry) {
+                    releaseImage(path); status.textContent = 'Could not load ' + img.alt + '.';
+                }
+            }
+        }
+        function pickImage(section,items) {
+            const input = document.createElement('input');
+            input.type = 'file'; input.accept = 'image/png,image/jpeg,image/webp';
+            input.onchange = async () => {
+                const file = input.files[0];
+                if (!file || !doc.sections.includes(section)) return;
+                const ext = {'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[file.type];
+                if (!ext || file.size > 16*1024*1024) {
+                    status.textContent = 'Choose a PNG, JPEG, or WebP image up to 16 MiB.'; return;
+                }
+                const url = URL.createObjectURL(file);
+                const preview = new Image(); preview.src = url;
+                setBusy(true);
+                try {
+                    await preview.decode();
+                    const path = 'images/'+newId().replaceAll('-','')+'.'+ext;
+                    imageCache.set(path,{url,file});
+                    update(() => items.push({type:'image',text:file.name,image:path}));
+                } catch { URL.revokeObjectURL(url); status.textContent = 'Could not read this image.'; }
+                finally { setBusy(false); }
+            };
+            input.click();
+        }
+        async function request(path, options) {
+            const response = await fetch(ApiClient.getUrl('Starbase/EnhancedCollections/Templates' + path), {
+                ...options, headers: {Authorization: authorization(), ...(options?.body instanceof FormData ? {} : {'Content-Type':'application/json'})}
+            });
+            if (!response.ok) throw new Error(response.status === 409 ? 'Another editor saved this template. Reopen it to load the latest version.' : 'Request failed (' + response.status + ').');
+            return response.json();
+        }
+        function setBusy(value) {
+            busy = value; picker.disabled = save.disabled = value;
+            find('.workspace').inert = value;
+        }
+        function changed() { dirty = true; status.textContent = ''; }
+        function button(label, style, action) {
+            const el = document.createElement('button');
+            el.type = 'button'; el.textContent = label; el.className = style;
+            el.addEventListener('click', action);
+            return el;
+        }
+        function hideMenu(focus) {
+            closeStyles();
+            anchor?.closest('section')?.classList.remove('menu-open');
+            menu.hidden = true;
+            if (focus && anchor?.isConnected) anchor.focus();
+            anchor = null;
+        }
+        function closeStyles(returnFocus = false) {
+            const trigger = menu.querySelector('.style-trigger[aria-expanded=true]');
+            flyout.hidden = true;
+            trigger?.setAttribute('aria-expanded','false');
+            if (returnFocus) trigger?.focus();
+        }
+        function flyoutTrigger(group) {
+            const trigger = button(group.label,'style-trigger',() => open(true));
+            trigger.setAttribute('aria-label',group.label);
+            trigger.setAttribute('aria-haspopup','menu');
+            trigger.setAttribute('aria-controls',flyout.id);
+            trigger.setAttribute('aria-expanded','false');
+            function open(focus) {
+                closeStyles();
+                flyout.setAttribute('aria-label',group.label);
+                flyout.replaceChildren();
+                for (const [value,label] of Object.entries(group.options)) {
+                    const option = button(label,'',() => { hideMenu(false); group.apply(value); });
+                    option.setAttribute('role','menuitemradio');
+                    option.setAttribute('aria-label',label);
+                    option.setAttribute('aria-checked',String(value === group.current));
+                    flyout.append(option);
+                }
+                flyout.hidden = false;
+                trigger.setAttribute('aria-expanded','true');
+                const rect = menu.getBoundingClientRect(), width = flyout.offsetWidth;
+                const left = rect.right + width <= innerWidth - 4 ? rect.right : rect.left - width;
+                flyout.style.left = Math.max(4,Math.min(left,innerWidth-width-4))+'px';
+                flyout.style.top = Math.max(4,Math.min(trigger.getBoundingClientRect().top,innerHeight-flyout.offsetHeight-4))+'px';
+                if (focus) flyout.querySelector('[aria-checked=true]').focus();
+            }
+            trigger.onpointerenter = e => { if (e.pointerType === 'mouse' && trigger.getAttribute('aria-expanded') === 'false') open(false); };
+            trigger.onkeydown = e => { if (e.key === 'ArrowRight') { e.preventDefault(); open(true); } };
+            return trigger;
+        }
+        flyout.onkeydown = e => {
+            if (e.key === 'Escape' || e.key === 'ArrowLeft') {
+                e.preventDefault(); e.stopPropagation(); closeStyles(true);
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const options = Array.from(flyout.children);
+                options[(options.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length].focus();
+            }
+        };
+        function showMenu(trigger, choices, groups = []) {
+            anchor = trigger;
+            trigger.closest('section')?.classList.add('menu-open');
+            menu.replaceChildren();
+            for (const group of groups) menu.append(flyoutTrigger(group));
+            for (const [label, action] of choices) {
+                const option = button(label, '', () => { hideMenu(true); action(); });
+                option.disabled = !action;
+                option.onpointerenter = option.onfocus = () => closeStyles();
+                menu.append(option);
+            }
+            menu.hidden = false;
+            const rect = trigger.getBoundingClientRect();
+            menu.style.left = Math.max(4, Math.min(rect.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+            menu.style.top = (rect.bottom + menu.offsetHeight > innerHeight ? Math.max(4, rect.top - menu.offsetHeight) : rect.bottom) + 'px';
+            menu.firstElementChild.focus();
+        }
+        function selectType(trigger, action) {
+            showMenu(trigger, Object.entries(types).map(([type,label]) => [label, () => action(type)]));
+        }
+        function move(list, from, to) {
+            list.splice(to, 0, list.splice(from, 1)[0]);
+        }
+        function update(action) { action(); changed(); render(); }
+        function requestDelete(list, index) {
+            const item = list[index], isSection = list === doc.sections;
+            const kind = {columns:'column layout', image:'image', text:'paragraph'}[item.type] || 'heading';
+            const title = isSection && item.name ? 'Delete “' + item.name + '”?' : 'Delete this ' + (isSection ? 'section' : kind) + '?';
+            let detail;
+            if (isSection) detail = 'This removes the section and everything in it.';
+            else if (item.type === 'columns') detail = 'This removes both columns and everything in them.';
+            else if (item.type === 'image') detail = item.text;
+            else {
+                const excerpt = item.text.trim().replace(/\s+/g,' ');
+                detail = excerpt.length > 100 ? excerpt.slice(0,100) + '…' : excerpt;
+            }
+            find('#sb-delete-title').textContent = title;
+            find('#sb-delete-detail').textContent = detail;
+            confirmDelete.onclick = () => {
+                deleteDialog.close();
+                update(() => list.splice(index,1));
+                const next = Math.min(index,list.length-1);
+                if (isSection) nav.children[next].querySelector('.handle').focus();
+                else if (next >= 0) blockNodes.get(list[next]).querySelector('.handle').focus();
+                else addButtons.get(list).focus();
+            };
+            deleteDialog.showModal();
+        }
+        function reorderChoices(list, index, canDelete) {
+            const choices = [];
+            if (index > 0) choices.push(['Move up', () => update(() => move(list, index, index - 1))]);
+            if (index < list.length - 1) choices.push(['Move down', () => update(() => move(list, index, index + 1))]);
+            choices.push(['Delete', canDelete ? () => requestDelete(list,index) : null]);
+            return choices;
+        }
+        function appendSectionNavigation(section, sectionIndex) {
+            const navRow = document.createElement('div'); navRow.className = 'nav-row'; navRow.dataset.navIndex = sectionIndex;
+            navRow.onfocusin = () => { if (activeSection !== section) activate(section); };
+            const grip = dragHandle('Section ' + (sectionIndex+1), {sectionIndex}, el => {
+                const sectionStyle = {
+                    label:'Section style', current:section['section-style'] ?? 'plain', options:{plain:'Plain',card:'Card'},
+                    apply(value) {
+                        if (value !== this.current) update(()=>{section['section-style']=value;});
+                        nav.children[sectionIndex].querySelector('.handle').focus({preventScroll:true});
+                    }
+                };
+                showMenu(el,[['Rename', () => beginNaming(section)], ...reorderChoices(doc.sections,sectionIndex,doc.sections.length > 1)],[sectionStyle]);
+            });
+            navRow.append(grip,button(section.name || 'Name section ' + (sectionIndex+1),'nav-name',() => jump(section)));
+            nav.append(navRow);
+        }
+        function blockHandle(sectionIndex,itemIndex,items) {
+            const item = items[itemIndex];
+            const label = (types[item.type] || (item.type === 'columns' ? 'Columns' : 'Image')) + ' block ' + (itemIndex+1);
+            return dragHandle(label,{sectionIndex,itemIndex,items},el => {
+                function set(property,value) {
+                    if (item[property] !== value) update(() => { item[property] = value; });
+                    const block = blockNodes.get(item);
+                    if (property === 'horizontal-align') {
+                        const field = block.querySelector('textarea');
+                        field.setSelectionRange(field.selectionEnd,field.selectionEnd);
+                        block.querySelector('.handle').focus({preventScroll:true});
+                    } else {
+                        block.querySelector('textarea').focus();
+                    }
+                }
+                const groups = item.type === 'columns' ? [
+                    {label:'Column widths',current:item.layout,options:layouts,apply:value=>update(()=>{item.layout=value;})}
+                ] : item.type === 'image' ? [
+                    {label:'Image style',current:item['image-style'] ?? 'plain',options:{plain:'Plain',card:'Card'},apply:value=>{
+                        if (value !== (item['image-style'] ?? 'plain')) update(()=>{item['image-style']=value;});
+                        blockNodes.get(item).querySelector('.handle').focus({preventScroll:true});
+                    }}
+                ] : [
+                    {label:'Text style',current:item.type,options:{text:'Paragraph',heading1:types.heading1,heading2:types.heading2,heading3:types.heading3},apply:value=>set('type',value)},
+                    {label:'Align',current:item['horizontal-align'] ?? 'left',options:{left:'Left',center:'Center',right:'Right'},apply:value=>set('horizontal-align',value)}
+                ];
+                showMenu(el,reorderChoices(items,itemIndex,true),groups);
+            });
+        }
+        function dragHandle(label, location, openMenu) {
+            const el = button('⠿', 'handle', event => {
+                if (event.detail && el.dataset.dragged) { delete el.dataset.dragged; return; }
+                openMenu(el);
+            });
+            el.setAttribute('aria-label', label + ' actions');
+            el.onpointerdown = event => {
+                if (event.button !== 0 || !event.isPrimary) return;
+                event.preventDefault();
+                el.focus({preventScroll:true});
+                hideMenu(false); delete el.dataset.dragged;
+                drag = { el, ...location, x:event.clientX, y:event.clientY };
+                el.setPointerCapture(event.pointerId);
+            };
+            return el;
+        }
+        function resize(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+        function toggleNavigation(open) {
+            sidebar.classList.toggle('open',open);
+            navToggle.setAttribute('aria-expanded',String(open));
+        }
+        navToggle.onclick = () => toggleNavigation(!sidebar.classList.contains('open'));
+        function activate(section) {
+            activeSection = section;
+            const index = doc.sections.indexOf(section);
+            Array.from(nav.children).forEach((row,i) => {
+                row.classList.toggle('selected',i === index);
+                row.querySelector('.nav-name').setAttribute('aria-current',i === index ? 'true' : 'false');
+                sections.children[i].classList.toggle('selected',i === index);
+            });
+        }
+        function jump(section) {
+            activate(section);
+            toggleNavigation(false);
+            const group = sections.children[doc.sections.indexOf(section)];
+            group.focus({preventScroll:true}); group.scrollIntoView({block:'nearest'});
+        }
+        function beginNaming(section) {
+            namingSection = section;
+            sectionName.setCustomValidity('');
+            sectionName.value = section?.name || '';
+            find('#sb-naming-title').textContent = section ? 'Rename section' : 'Add section';
+            nameForm.querySelector('[type=submit]').textContent = section ? 'Rename' : 'Add';
+            nameDialog.showModal();
+            sectionName.focus(); sectionName.select();
+        }
+        function closeNaming() {
+            if (nameDialog.open) nameDialog.close();
+            namingSection = null;
+        }
+        function createSection(name) {
+            return {name,items:[{type:'heading1',text:name,'horizontal-align':'left'}]};
+        }
+        function commitName() {
+            const value = sectionName.value.trim();
+            if (!value) { sectionName.setCustomValidity('Enter a section name.'); sectionName.reportValidity(); return false; }
+            const renaming = namingSection !== null;
+            const section = renaming ? namingSection : createSection(value);
+            if (renaming) section.name = value;
+            else doc.sections.push(section);
+            closeNaming(); changed(); activeSection = section; render();
+            if (renaming) {
+                toggleNavigation(true);
+                nav.children[doc.sections.indexOf(section)].querySelector('.handle').focus();
+            } else jump(section);
+            return true;
+        }
+        sectionName.oninput = () => sectionName.setCustomValidity('');
+        nameForm.onsubmit = event => { event.preventDefault(); commitName(); };
+        find('[data-cancel]').onclick = closeNaming;
+        nameDialog.oncancel = event => { event.preventDefault(); closeNaming(); };
+        find('.add-section').onclick = () => beginNaming(null);
+        function render() {
+            hideMenu(false); sections.replaceChildren(); nav.replaceChildren();
+            const referenced = new Set(doc.sections.flatMap(s=>leafItems(s).map(i=>i.image)));
+            for (const path of imageCache.keys()) if (!referenced.has(path)) releaseImage(path);
+            if (!doc.sections.includes(activeSection)) activeSection = doc.sections[0];
+            doc.sections.forEach((section, si) => {
+                appendSectionNavigation(section,si);
+                const group = document.createElement('section'); group.dataset.section = si;
+                group.classList.toggle('section-card', section['section-style'] === 'card');
+                group.tabIndex = -1;
+                renderItems(group,section,si,section.items);
+                group.onfocusin = group.onclick = () => { if (activeSection !== section) activate(section); };
+                sections.append(group);
+            });
+            activate(activeSection);
+            sections.querySelectorAll('textarea').forEach(resize);
+        }
+        function renderItems(group,section,si,items,cellLabel = '') {
+            containerItems.set(group,items);
+            items.forEach((item, bi) => {
+                const row = document.createElement('div'); row.className = 'block'; row.dataset.block = bi;
+                blockNodes.set(item,row);
+                row.append(blockHandle(si,bi,items)); group.append(row);
+                if (item.type === 'columns') {
+                    const columns = document.createElement('div'); columns.className = 'columns';
+                    columns.style.gridTemplateColumns = item.layout.split(':').map(n=>'minmax(0,'+n+'fr)').join(' ');
+                    item.cells.forEach((cell,index)=>{
+                        const pane = document.createElement('div'); pane.className = 'cell'; pane.tabIndex = 0;
+                        const label = (index ? 'Right' : 'Left')+' cell';
+                        pane.setAttribute('role','group'); pane.setAttribute('aria-label',label);
+                        pane.classList.toggle('active-cell',activeCell === cell);
+                        pane.onfocusin = pane.onclick = () => {
+                            sections.querySelector('.active-cell')?.classList.remove('active-cell');
+                            activeCell = cell; pane.classList.add('active-cell');
+                        };
+                        renderItems(pane,section,si,cell.items,label); columns.append(pane);
+                    });
+                    row.append(columns); return;
+                }
+                if (item.type === 'image') {
+                    const img = document.createElement('img'); img.alt = item.text; img.draggable = false;
+                    img.classList.toggle('card-image', item['image-style'] === 'card');
+                    row.append(img); displayImage(img,item.image);
+                    return;
+                }
+                const field = document.createElement('textarea');
+                field.rows = 1; field.className = item.type; field.value = item.text;
+                field.style.textAlign = item['horizontal-align'] ?? 'left';
+                field.style.justifySelf = field.style.textAlign;
+                field.placeholder = item.type === 'text' ? 'Write text…' : types[item.type];
+                field.setAttribute('aria-label', types[item.type] + ' in ' + (cellLabel ? cellLabel + ', ' : '') + 'section ' + (si+1));
+                field.oninput = () => { item.text = field.value; resize(field); changed(); };
+                field.onfocus = () => {
+                    if (item !== starterHeading) return;
+                    starterHeading = null;
+                    field.select();
+                    field.addEventListener('mouseup',e => e.preventDefault(),{once:true});
+                };
+                row.append(field);
+            });
+            const tools = document.createElement('div');
+            tools.className = 'section-tools';
+            tools.setAttribute('role','group'); tools.setAttribute('aria-label','Insert into ' + (cellLabel || section.name || 'section ' + (si+1)));
+            const add = button('T  Text ▾', 'add-block', () => selectType(add, type => {
+                const item = {type, text:'','horizontal-align':'left'};
+                update(() => items.push(item));
+                blockNodes.get(item).querySelector('textarea').focus();
+            }));
+            add.setAttribute('aria-label','Add block to ' + (cellLabel || 'section ' + (si+1)));
+            add.title = 'Add text or heading';
+            addButtons.set(items,add);
+            const media = document.createElement('button');
+            media.type = 'button'; media.className = 'add-block'; media.textContent = 'Library media';
+            media.disabled = true; media.title = 'Library media insertion is planned';
+            tools.append(add,button('Image','add-block',() => pickImage(section,items)),media);
+            if (!cellLabel) {
+                const columns = button('Columns ▾','add-block',() => showMenu(columns,Object.entries(layouts).map(([layout,label])=>[label,()=>{
+                    const item = {type:'columns',layout,cells:[{items:[]},{items:[]}]};
+                    update(()=>items.push(item));
+                    blockNodes.get(item).querySelector('.cell').focus();
+                }])));
+                tools.append(columns);
+            }
+            group.append(tools);
+        }
+        function clearTarget() {
+            if (drag?.target) drag.target.classList.remove('drop-before','drop-after');
+            if (drag) drag.target = null;
+        }
+        function startDrag() {
+            const source = drag.el.closest(drag.itemIndex === undefined ? '.nav-row' : '.block');
+            const rect = source.getBoundingClientRect();
+            const ghost = source.cloneNode(true);
+            ghost.classList.add('drag-ghost');
+            ghost.inert = true;
+            ghost.setAttribute('aria-hidden', 'true');
+            ghost.style.width = rect.width + 'px';
+            page.append(ghost);
+            if (ghost.showPopover) {
+                ghost.popover = 'manual';
+                ghost.showPopover();
+            }
+            drag.offsetX = drag.x - rect.left;
+            drag.offsetY = drag.y - rect.top;
+            drag.source = source;
+            drag.ghost = ghost;
+            drag.el.dataset.dragged = '1';
+            source.classList.add('drag-source');
+            page.classList.add('dragging');
+        }
+        function finishDrag() {
+            clearTarget();
+            drag?.ghost?.remove();
+            drag?.source?.classList.remove('drag-source');
+            page.classList.remove('dragging');
+            drag = null;
+        }
+        function scrollAtEdge(y) {
+            let scroller = sections.parentElement;
+            while (scroller && !(scroller.scrollHeight > scroller.clientHeight &&
+                /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+            scroller ??= document.scrollingElement;
+            const rect = scroller.getBoundingClientRect();
+            if (y > Math.min(innerHeight, rect.bottom) - 42) scroller.scrollTop += 20;
+            else if (y < Math.max(0, rect.top) + 60) scroller.scrollTop -= 20;
+        }
+        function targetAt(event) {
+            clearTarget();
+            const hit = document.elementFromPoint(event.clientX, event.clientY);
+            const isSection = drag.itemIndex === undefined;
+            const group = hit?.closest(isSection ? '[data-nav-index]' : 'section[data-section]');
+            if (!group || !(isSection ? nav : sections).contains(group)) return;
+            const cell = !isSection && hit.closest('.cell');
+            const movingRow = !isSection && drag.items[drag.itemIndex].type === 'columns';
+            const container = movingRow || !cell ? group : cell;
+            const block = movingRow && cell ? cell.closest('.block') : hit.closest('.block');
+            const sibling = block?.parentElement === container ? block : null;
+            const target = sibling || container;
+            const r = target.getBoundingClientRect();
+            const after = event.clientY > r.top + r.height/2;
+            drag.target = target; drag.toSection = Number(isSection ? group.dataset.navIndex : group.dataset.section);
+            drag.toItems = containerItems.get(container);
+            drag.toIndex = isSection ? drag.toSection + Number(after) : sibling ? Number(sibling.dataset.block) + Number(after) : drag.toItems.length;
+            target.classList.add(after ? 'drop-after' : 'drop-before');
+        }
+        page.onpointermove = event => {
+            if (!drag || event.target !== drag.el) return;
+            if (!drag.ghost) {
+                if (Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<6) return;
+                startDrag();
+            }
+            drag.ghost.style.transform = 'translate(' + (event.clientX-drag.offsetX) + 'px,' + (event.clientY-drag.offsetY) + 'px)';
+            scrollAtEdge(event.clientY);
+            targetAt(event);
+        };
+        page.onpointerup = event => {
+            if (!drag || event.target !== drag.el) return;
+            if (drag.ghost) targetAt(event);
+            const d = {...drag}; finishDrag();
+            if (!d.ghost || !d.target) return;
+            const isSection = d.itemIndex === undefined;
+            const from = isSection ? doc.sections : d.items;
+            const to = isSection ? doc.sections : d.toItems;
+            const index = isSection ? d.sectionIndex : d.itemIndex;
+            const destination = d.toIndex - Number(from === to && index < d.toIndex);
+            if (from !== to || index !== destination)
+                update(() => to.splice(destination,0,from.splice(index,1)[0]));
+        };
+        page.onpointercancel = page.onlostpointercapture = finishDrag;
+        function dismissMenu(e) { if (!menu.hidden && !menu.contains(e.target) && !flyout.contains(e.target)) hideMenu(false); }
+        page.addEventListener('focusout', e => {
+            if ((flyout.contains(e.target) || menu.contains(e.target)) && e.relatedTarget &&
+                !menu.contains(e.relatedTarget) && !flyout.contains(e.relatedTarget)) hideMenu(false);
+        });
+        page.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                if (drag) { drag.el.dataset.dragged = '1'; finishDrag(); }
+                if (!menu.hidden) hideMenu(true);
+            }
+        });
+        function discard() { return !dirty || window.confirm('Discard unsaved changes?'); }
+        function load(value, key, selectedIndex = 0) {
+            if (id !== key) for (const path of imageCache.keys()) releaseImage(path);
+            id = key; doc = value; dirty = false;
+            for (const section of doc.sections) {
+                for (const item of leafItems(section)) if (item.type !== 'image') item['horizontal-align'] ??= 'left';
+            }
+            closeNaming(); sectionName.setCustomValidity(''); activeSection = doc.sections[selectedIndex]; starterHeading = null;
+            name.value = doc.name; author.value = doc.author; status.textContent = '';
+            render();
+        }
+        function blank() {
+            const section = createSection('Overview');
+            load({name:'',author:'',sections:[section],revision:initialRevision},newId());
+            starterHeading = section.items[0];
+        }
+        name.oninput = () => { doc.name = name.value; changed(); };
+        author.oninput = () => { doc.author = author.value; changed(); };
+        find('[data-back]').onclick = event => {
+            if (busy || !discard()) event.preventDefault();
+            else dirty = false;
+        };
+        picker.onchange = async () => {
+            const previous = Array.from(picker.options).some(o=>o.value===id) ? id : '';
+            if (!discard()) { picker.value = previous; return; }
+            const key = picker.value;
+            setBusy(true);
+            try { if (key) load(await request('/'+key),key); else blank(); }
+            catch (e) { picker.value = previous; status.textContent = e.message; }
+            finally { setBusy(false); }
+        };
+        function templateLabel(template) {
+            return template.author?.trim() ? template.name + ' - by ' + template.author.trim() : template.name;
+        }
+        page.addEventListener('pageshow', async () => {
+            document.addEventListener('pointerdown',dismissMenu);
+            if (busy || dirty) return;
+            picker.replaceChildren(new Option('New template',''));
+            blank(); setBusy(true);
+            try { for (const t of await request('')) picker.add(new Option(templateLabel(t),t.id)); }
+            catch (e) { status.textContent = e.message; }
+            finally { setBusy(false); }
+        });
+        save.onclick = async () => {
+            if (!name.value.trim()) { status.textContent = 'Enter a template name to save.'; name.focus(); return; }
+            if (!author.value.trim()) { status.textContent = 'Enter an author to save.'; author.focus(); return; }
+            const unnamed = doc.sections.find(section => !section.name?.trim());
+            if (unnamed) { status.textContent = 'Enter a name for each section to save.'; activate(unnamed); beginNaming(unnamed); return; }
+            doc.author = author.value.trim();
+            setBusy(true);
+            try {
+                const pending = Array.from(imageCache).filter(([,entry])=>entry.file);
+                let body = JSON.stringify(doc);
+                if (pending.length) {
+                    const form = new FormData();
+                    form.append('template',body);
+                    for (const [path,entry] of pending) form.append('images',entry.file,path.slice(7));
+                    body = form;
+                }
+                const saved = await request('/'+id,{method:'PUT',body});
+                for (const [,entry] of pending) delete entry.file;
+                let option = Array.from(picker.options).find(o=>o.value===id);
+                if (!option) { option = new Option('',id); picker.add(option); }
+                option.text = templateLabel(saved); picker.value = id;
+                load(saved,id,doc.sections.indexOf(activeSection)); status.textContent = 'Template saved.';
+            } catch (e) { status.textContent = e.message; }
+            finally { setBusy(false); }
+        };
+        page.addEventListener('pagehide', () => { if (deleteDialog.open) deleteDialog.close(); closeNaming(); document.removeEventListener('pointerdown',dismissMenu); hideMenu(false); finishDrag(); });
+    })();
+    </script>
+</div>
+</body>
+</html>

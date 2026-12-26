@@ -36,7 +36,7 @@ starfin-dvd/
     staging/                 # unfinished generation directories, removed after completion
 ```
 
-Temporary extracted VOB cells use `IApplicationPaths.TempDirectory/starfin-dvd-import/<generation-id>` and are removed after conversion. The generation layer lets the plugin finish a disc before atomically switching its catalog entry to the new manifest. A failure or cancellation retains the previous manifest/assets. Old generations are removed after successful publication. Startup cleans abandoned staging/temp generations and records interrupted discs for retry; scans do not resume automatically.
+Temporary extracted VOB cells use `IApplicationPaths.TempDirectory/starbase-dvd-import/<generation-id>` and are removed after conversion. The generation layer lets the plugin finish a disc before atomically switching its catalog entry to the new manifest. A failure or cancellation retains the previous manifest/assets. Old generations are removed after successful publication. Startup cleans abandoned staging/temp generations and records interrupted discs for retry; scans do not resume automatically.
 
 `libraries.json` is versioned `starfin-dvd-libraries/1`. It records stable library/disc GUIDs, source locations, source size/modification time, processing profile, IFO fingerprint, state/error, completion time and relative manifest path. GUIDs survive rescans; disc identity is retained for the same relative ISO path in the same library. Renaming/moving an ISO is currently treated as a new entry, with the old entry marked missing. The IFO hash is structural evidence, not a full-file checksum or a cross-library deduplication key.
 
@@ -50,7 +50,7 @@ The import manifest is `starfin-dvd-import/1`, containing IDs, generated time/pr
 
 ## Administrator API
 
-All routes below start with `Starfin/Dvd/Configuration`, require Jellyfin's `RequiresElevation` policy, and are non-cacheable. The UI uses `ApiClient.getUrl` and its authenticated AJAX client, preserving server base paths. No ISO paths or logs are exposed to ordinary playback users.
+All routes below start with `Starbase/Dvd/Configuration`, require Jellyfin's `RequiresElevation` policy, and are non-cacheable. The UI uses `ApiClient.getUrl` and its authenticated AJAX client, preserving server base paths. No ISO paths or logs are exposed to ordinary playback users.
 
 | Method and suffix | Result |
 | --- | --- |

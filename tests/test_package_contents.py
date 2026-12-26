@@ -35,7 +35,7 @@ class PackageContentsTests(unittest.TestCase):
         for runtime in ('win-x64', 'linux-x64'):
             for name in ('DiscUtils.Udf.dll', 'dvdnav/slangfx/presets/adjust/grain/grain.slang',
                          'dvdnav/slangfx/newpixie/shaders/newpixie/crtframe.png',
-                         'dvdnav/Starfin.Dvd.NativeHost.pdb', 'dvdnav/slangfx/LICENSE'):
+                         'dvdnav/Starbase.Dvd.NativeHost.pdb', 'dvdnav/slangfx/LICENSE'):
                 with self.subTest(runtime=runtime, missing=name):
                     self.fixture(runtime, missing=[name])
                     with self.assertRaisesRegex(ValueError, 'missing='):

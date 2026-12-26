@@ -16,7 +16,7 @@ security:
   -
     MediaBrowser: []
 paths:
-  "/Starfin/Dvd/Configuration/ActiveSessions":
+  "/Starbase/Dvd/Configuration/ActiveSessions":
     get:
       operationId: getActiveDvdSessions
       tags: [Configuration]
@@ -52,7 +52,7 @@ paths:
           description: Authentication required
         "403":
           description: Elevated access required
-  "/Starfin/Dvd/Filters":
+  "/Starbase/Dvd/Filters":
     get:
       operationId: getDvdFilters
       tags: [Discovery]
@@ -182,7 +182,7 @@ paths:
                 }
         "401":
           description: Authentication required; body is supplied by Jellyfin middleware.
-  "/Starfin/Dvd/Titles/{metadataId}/Metadata":
+  "/Starbase/Dvd/Titles/{metadataId}/Metadata":
     get:
       operationId: getTitleMetadata
       tags: [Libraries]
@@ -206,12 +206,12 @@ paths:
           description: Authentication required
         "404":
           description: Unknown metadata or no visible disc in an enabled library
-  "/Starfin/Dvd/Info":
+  "/Starbase/Info":
     get:
       operationId: "getInfo"
       tags:
         - "Discovery"
-      summary: "Discover the plugin and current Home artwork tag"
+      summary: "Discover Starbase version and module availability"
       responses:
         "200":
           description: "Success"
@@ -228,7 +228,7 @@ paths:
         "401":
           description: "Authentication required; body is supplied by Jellyfin middleware."
       description: "Call after authentication with a three-second client timeout. No library listing, image extraction, scanning or playback preparation. Availability is not readiness. /Version is removed."
-  "/Starfin/Dvd/Libraries":
+  "/Starbase/Dvd/Libraries":
     get:
       operationId: "getLibraries"
       tags:
@@ -244,7 +244,7 @@ paths:
                 $ref: "#/components/schemas/LibraryCatalog"
         "401":
           description: "Authentication required; body is supplied by Jellyfin middleware."
-  "/Starfin/Dvd/Libraries/{libraryId}":
+  "/Starbase/Dvd/Libraries/{libraryId}":
     parameters:
       -
         name: "libraryId"
@@ -270,7 +270,7 @@ paths:
           description: "Authentication required; body is supplied by Jellyfin middleware."
         "404":
           description: "Resource not found."
-  "/Starfin/Dvd/Discs/{discId}/Manifest":
+  "/Starbase/Dvd/Discs/{discId}/Manifest":
     parameters:
       -
         name: "discId"
@@ -295,7 +295,7 @@ paths:
           description: "Authentication required; body is supplied by Jellyfin middleware."
         "404":
           description: "Resource not found."
-  "/Starfin/Dvd/Images/Home":
+  "/Starbase/Dvd/Images/Home":
     get:
       operationId: "getHomeImage"
       tags:
@@ -374,7 +374,7 @@ paths:
           in: "query"
           schema:
             type: "string"
-          description: "Persistent source artwork identity. Use returned URLs or Info.homeImageTag."
+          description: "Persistent source artwork identity. Use returned URLs or Info.modules.dvd.libraryImageTag."
         -
           name: "width"
           in: "query"
@@ -443,7 +443,7 @@ paths:
           in: "query"
           schema:
             type: "string"
-          description: "Persistent source artwork identity. Use returned URLs or Info.homeImageTag."
+          description: "Persistent source artwork identity. Use returned URLs or Info.modules.dvd.libraryImageTag."
         -
           name: "width"
           in: "query"
@@ -456,7 +456,7 @@ paths:
           in: "header"
           schema:
             type: "string"
-  "/Starfin/Dvd/Images/Libraries/{libraryId}":
+  "/Starbase/Dvd/Images/Libraries/{libraryId}":
     parameters:
       -
         name: "libraryId"
@@ -528,7 +528,7 @@ paths:
           in: "query"
           schema:
             type: "string"
-          description: "Persistent source artwork identity. Use returned URLs or Info.homeImageTag."
+          description: "Persistent source artwork identity. Use returned URLs or Info.modules.dvd.libraryImageTag."
         -
           name: "width"
           in: "query"
@@ -577,7 +577,7 @@ paths:
           in: "query"
           schema:
             type: "string"
-          description: "Persistent source artwork identity. Use returned URLs or Info.homeImageTag."
+          description: "Persistent source artwork identity. Use returned URLs or Info.modules.dvd.libraryImageTag."
         -
           name: "width"
           in: "query"
@@ -585,7 +585,7 @@ paths:
             type: "integer"
             minimum: 1
             maximum: 2048
-  "/Starfin/Dvd/Images/Titles/{metadataId}/Poster":
+  "/Starbase/Dvd/Images/Titles/{metadataId}/Poster":
     parameters:
       -
         name: "metadataId"
@@ -657,7 +657,7 @@ paths:
           in: "query"
           schema:
             type: "string"
-          description: "Persistent source artwork identity. Use returned URLs or Info.homeImageTag."
+          description: "Persistent source artwork identity. Use returned URLs or Info.modules.dvd.libraryImageTag."
         -
           name: "width"
           in: "query"
@@ -706,7 +706,7 @@ paths:
           in: "query"
           schema:
             type: "string"
-          description: "Persistent source artwork identity. Use returned URLs or Info.homeImageTag."
+          description: "Persistent source artwork identity. Use returned URLs or Info.modules.dvd.libraryImageTag."
         -
           name: "width"
           in: "query"
@@ -714,7 +714,7 @@ paths:
             type: "integer"
             minimum: 1
             maximum: 2048
-  "/Starfin/Dvd/Images/Titles/{metadataId}/{imageType}":
+  "/Starbase/Dvd/Images/Titles/{metadataId}/{imageType}":
     parameters:
       - name: imageType
         in: path
@@ -792,7 +792,7 @@ paths:
           in: "query"
           schema:
             type: "string"
-          description: "Persistent source artwork identity. Use returned URLs or Info.homeImageTag."
+          description: "Persistent source artwork identity. Use returned URLs or Info.modules.dvd.libraryImageTag."
         -
           name: "width"
           in: "query"
@@ -841,7 +841,7 @@ paths:
           in: "query"
           schema:
             type: "string"
-          description: "Persistent source artwork identity. Use returned URLs or Info.homeImageTag."
+          description: "Persistent source artwork identity. Use returned URLs or Info.modules.dvd.libraryImageTag."
         -
           name: "width"
           in: "query"
@@ -849,7 +849,7 @@ paths:
             type: "integer"
             minimum: 1
             maximum: 2048
-  "/Starfin/Dvd/Discs/{discId}/Assets/{generation}/{fileName}":
+  "/Starbase/Dvd/Discs/{discId}/Assets/{generation}/{fileName}":
     parameters:
       -
         name: "discId"
@@ -939,7 +939,7 @@ paths:
         "404":
           description: "Resource not found."
       description: "Use manifest paths. One-hour private caching. GET supports byte ranges."
-  "/Starfin/Dvd/Discs/{discId}/Sessions":
+  "/Starbase/Dvd/Discs/{discId}/Sessions":
     parameters:
       -
         name: "discId"
@@ -1009,7 +1009,7 @@ paths:
           "application/json":
             schema:
               $ref: "#/components/schemas/StartSession"
-  "/Starfin/Dvd/Discs/{discId}/Sessions/{sessionId}":
+  "/Starbase/Dvd/Discs/{discId}/Sessions/{sessionId}":
     parameters:
       -
         name: "discId"
@@ -1131,7 +1131,7 @@ paths:
               schema:
                 type: "string"
       description: "Token-owned session. Follow capabilities, revisions and playback IDs; keep heartbeats every 30 seconds, including while paused. Send complete only after actual player EOF, not encoding completion. See transport protocol for command guards. Responses use no-store."
-  "/Starfin/Dvd/Discs/{discId}/Sessions/{sessionId}/Commands":
+  "/Starbase/Dvd/Discs/{discId}/Sessions/{sessionId}/Commands":
     parameters:
       -
         name: "discId"
@@ -1208,7 +1208,7 @@ paths:
           "application/json":
             schema:
               $ref: "#/components/schemas/SessionCommand"
-  "/Starfin/Dvd/Discs/{discId}/Sessions/{sessionId}/Heartbeat":
+  "/Starbase/Dvd/Discs/{discId}/Sessions/{sessionId}/Heartbeat":
     parameters:
       -
         name: "discId"
@@ -1275,7 +1275,7 @@ paths:
               schema:
                 type: "string"
       description: "Token-owned session. Follow capabilities, revisions and playback IDs; keep heartbeats every 30 seconds, including while paused. Send complete only after actual player EOF, not encoding completion. See transport protocol for command guards. Responses use no-store."
-  "/Starfin/Dvd/Discs/{discId}/Sessions/{sessionId}/Media/{playbackId}/{file}":
+  "/Starbase/Dvd/Discs/{discId}/Sessions/{sessionId}/Media/{playbackId}/{file}":
     parameters:
       -
         name: "discId"
@@ -1363,7 +1363,7 @@ paths:
               schema:
                 type: "string"
       description: "Only index.m3u8 or segment-N.ts. Superseded playback URLs are invalid immediately. Authenticate playlists and segments using the same session token."
-  "/Starfin/Dvd/Discs/{discId}/Loops/{assetId}/index.m3u8":
+  "/Starbase/Dvd/Discs/{discId}/Loops/{assetId}/index.m3u8":
     parameters:
       -
         name: "discId"
@@ -1410,7 +1410,7 @@ paths:
               schema:
                 type: "string"
       description: "Use previewLoop and playlist references. assetId is opaque and may include a generation prefix. Responses use no-store; keep still-image/MP4 fallback available."
-  "/Starfin/Dvd/Discs/{discId}/Loops/{assetId}/{generation}/{fileName}":
+  "/Starbase/Dvd/Discs/{discId}/Loops/{assetId}/{generation}/{fileName}":
     parameters:
       -
         name: "discId"
@@ -1459,7 +1459,7 @@ paths:
         "404":
           description: "Resource not found."
       description: "Use previewLoop and playlist references. assetId is opaque and may include a generation prefix. Responses use no-store; keep still-image/MP4 fallback available."
-  "/Starfin/Dvd/Configuration/Libraries":
+  "/Starbase/Dvd/Configuration/Libraries":
     get:
       operationId: "getLibraryConfiguration"
       tags:
@@ -1552,7 +1552,7 @@ paths:
               items:
                 $ref: "#/components/schemas/LibraryDefinition"
       description: "Save the full array. Omitted enabled libraries are deleted from the catalog; generated disc assets, unshared metadata/images and library artwork are cleaned up immediately or retried at startup/every five minutes after failures. Source folders/ISOs and Home artwork are preserved. Existing legacy disabled records are not automatically purged. At most 100 nonoverlapping absolute folders, outside plugin data. Changing definitions is rejected during scans; removing a library with active playback or metadata writes returns 409. Empty GUID adds a new folder; re-adding a removed folder creates a new ID and requires scanning."
-  "/Starfin/Dvd/Configuration/Libraries/{libraryId}/Scan":
+  "/Starbase/Dvd/Configuration/Libraries/{libraryId}/Scan":
     parameters:
       -
         name: "libraryId"
@@ -1602,7 +1602,7 @@ paths:
                 $ref: "#/components/schemas/MessageError"
       x-requires-jellyfin-elevation: true
       description: "Scan runs on the server after the configuration page closes. Only one scan runs at a time."
-  "/Starfin/Dvd/Configuration/Scan":
+  "/Starbase/Dvd/Configuration/Scan":
     get:
       operationId: "getScan"
       tags:
@@ -1625,7 +1625,7 @@ paths:
         "403":
           description: "Administrator/elevated access required."
       x-requires-jellyfin-elevation: true
-  "/Starfin/Dvd/Configuration/Scan/{jobId}/Cancel":
+  "/Starbase/Dvd/Configuration/Scan/{jobId}/Cancel":
     parameters:
       -
         name: "jobId"
@@ -1674,7 +1674,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/MessageError"
       x-requires-jellyfin-elevation: true
-  "/Starfin/Dvd/Configuration/Log":
+  "/Starbase/Dvd/Configuration/Log":
     get:
       operationId: "getLog"
       tags:
@@ -1758,7 +1758,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/MessageError"
       x-requires-jellyfin-elevation: true
-  "/Starfin/Dvd/Configuration/About":
+  "/Starbase/Dvd/Configuration/About":
     get:
       operationId: "getAbout"
       tags:
@@ -1776,7 +1776,7 @@ paths:
         "403":
           description: "Administrator/elevated access required."
       x-requires-jellyfin-elevation: true
-  "/Starfin/Dvd/Configuration/Status":
+  "/Starbase/Dvd/Configuration/Status":
     get:
       operationId: "getReaderStatus"
       tags:
@@ -1799,7 +1799,7 @@ paths:
         "403":
           description: "Administrator/elevated access required."
       x-requires-jellyfin-elevation: true
-  "/Starfin/Dvd/Configuration/Refresh":
+  "/Starbase/Dvd/Configuration/Refresh":
     post:
       operationId: "refreshReaderStatus"
       tags:
@@ -1822,7 +1822,7 @@ paths:
         "403":
           description: "Administrator/elevated access required."
       x-requires-jellyfin-elevation: true
-  "/Starfin/Dvd/Configuration/Libraries/{libraryId}/Discs/{discId}/Metadata":
+  "/Starbase/Dvd/Configuration/Libraries/{libraryId}/Discs/{discId}/Metadata":
     parameters:
       -
         name: "libraryId"
@@ -1869,7 +1869,7 @@ paths:
         "499":
           description: "Request cancelled."
       x-requires-jellyfin-elevation: true
-  "/Starfin/Dvd/Configuration/Libraries/{libraryId}/Discs/{discId}/Metadata/Search":
+  "/Starbase/Dvd/Configuration/Libraries/{libraryId}/Discs/{discId}/Metadata/Search":
     parameters:
       -
         name: "libraryId"
@@ -1922,7 +1922,7 @@ paths:
           "application/json":
             schema:
               $ref: "#/components/schemas/MetadataSearch"
-  "/Starfin/Dvd/Configuration/Libraries/{libraryId}/Discs/{discId}/Metadata/Apply":
+  "/Starbase/Dvd/Configuration/Libraries/{libraryId}/Discs/{discId}/Metadata/Apply":
     parameters:
       -
         name: "libraryId"
@@ -1975,7 +1975,7 @@ paths:
           "application/json":
             schema:
               $ref: "#/components/schemas/MetadataApply"
-  "/Starfin/Dvd/Configuration/Metadata/Candidates/{candidateId}/Poster":
+  "/Starbase/Dvd/Configuration/Metadata/Candidates/{candidateId}/Poster":
     parameters:
       -
         name: "candidateId"
@@ -2014,7 +2014,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/MessageError"
       x-requires-jellyfin-elevation: true
-  "/Starfin/Dvd/Configuration/Artwork":
+  "/Starbase/Dvd/Configuration/Artwork":
     get:
       operationId: "getArtwork"
       tags:
@@ -2032,7 +2032,7 @@ paths:
         "403":
           description: "Administrator/elevated access required."
       x-requires-jellyfin-elevation: true
-  "/Starfin/Dvd/Configuration/Artwork/Home":
+  "/Starbase/Dvd/Configuration/Artwork/Home":
     put:
       operationId: "putHomeArtwork"
       tags:
@@ -2099,7 +2099,7 @@ paths:
           description: "Resource not found."
       description: "Immediate save. Library artwork is keyed by library ID. Reset restores stable default tag. Responses disable caching."
       x-requires-jellyfin-elevation: true
-  "/Starfin/Dvd/Configuration/Artwork/Libraries/{libraryId}":
+  "/Starbase/Dvd/Configuration/Artwork/Libraries/{libraryId}":
     parameters:
       -
         name: "libraryId"
@@ -2262,18 +2262,38 @@ components:
             videoFilters:
               $ref: "#/components/schemas/DvdVideoFilterCapability"
     Info:
-      type: "object"
+      type: object
+      required: [timestamp, version, modules]
       properties:
+        timestamp:
+          type: string
+          format: date-time
+          description: UTC time the response was generated.
         version:
-          type: "string"
-        homeImageTag:
-          type: "string"
-      required:
-        - "version"
-        - "homeImageTag"
-      example:
-        version: "0.1.0"
-        homeImageTag: "default-<sha256>"
+          type: string
+        modules:
+          type: object
+          required: [dvd, enhancedCollections]
+          properties:
+            dvd:
+              type: object
+              required: [hasContent, libraryImageTag, videoFiltersAvailable]
+              properties:
+                hasContent:
+                  type: boolean
+                  description: An enabled DVD library contains at least one visible disc.
+                libraryImageTag:
+                  type: string
+                videoFiltersAvailable:
+                  type: boolean
+                  description: True when the filter probe reports available.
+            enhancedCollections:
+              type: object
+              required: [hasContent]
+              properties:
+                hasContent:
+                  type: boolean
+                  description: The server has at least one saved enhanced collection template.
     Metadata:
       type: "object"
       properties:
@@ -3166,7 +3186,7 @@ components:
       type: "object"
       example:
         playbackId: "b510cf07-7b87-4d35-b5e2-52955d006ead"
-        playlistPath: "Starfin/Dvd/Discs/11111111-1111-1111-1111-111111111111/Sessions/22222222-2222-2222-2222-222222222222/Media/b510cf07-7b87-4d35-b5e2-52955d006ead/index.m3u8"
+        playlistPath: "Starbase/Dvd/Discs/11111111-1111-1111-1111-111111111111/Sessions/22222222-2222-2222-2222-222222222222/Media/b510cf07-7b87-4d35-b5e2-52955d006ead/index.m3u8"
         streamFormat: "hls"
         loop: false
         encodingComplete: false

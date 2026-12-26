@@ -63,7 +63,7 @@ Prepared-title location fields and per-demo status are removed. Unknown legacy X
 configuration fields are ignored; stored library definitions remain in `libraries.json`.
 No path beside the plugin DLL is implicitly treated as an ISO library.
 
-Admin-only `GET Starfin/Dvd/Configuration/Status` and `POST .../Refresh` return
+Admin-only `GET Starbase/Dvd/Configuration/Status` and `POST .../Refresh` return
 `{reader:{state,path,message}}`. Refresh reruns capability discovery. No demo disc
 list or default ISO directory is returned. Responses use camelCase and no-store.
 Library and log endpoints retain compatibility; configuration Libraries adds a metadata dictionary.
@@ -84,7 +84,7 @@ API retains the full identifier. The expandable license/source
 section identifies packaged license and DVD-library source locations, includes
 libdvdcss attribution, and links to upstream FFmpeg build/source information.
 
-Admin-only `GET Starfin/Dvd/Configuration/About` returns
+Admin-only `GET Starbase/Dvd/Configuration/About` returns
 `{version, pluginDirectory, dataDirectory, components:[{name, version, purpose, url}]}`
 with no-store caching. Installation location comes from the loaded plugin assembly;
 data location comes from `ImportPaths.Root`. Existing reader Status/Refresh endpoints
@@ -94,7 +94,7 @@ The isolated preview includes the About response. This change received source/di
 review only; no build, package, automated checks or browser verification was performed.
 
 After subsequent build/package authorization, About, the folder dialog and the
-library dropdown toolbar were packaged as `Starfin.Dvd.Plugin-0.1.31-win-x64.zip`.
+library dropdown toolbar were packaged as `Starbase.Plugin-0.1.31-win-x64.zip`.
 Both plugin and native helper Release builds completed with zero warnings and
 errors. These UI changes still await browser/live Jellyfin verification; no
 deployment or additional automated checks were performed.

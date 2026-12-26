@@ -91,7 +91,7 @@ The Linux packaging script does this automatically. Both packages place the
 supervisor beside the native helper and include its C source. A missing
 supervisor fails startup rather than launching an unowned playback worker.
 
-`dotnet run --project tests/Starfin.Dvd.Plugin.Checks -- --ownership-only`
+`dotnet run --project tests/Starbase.Plugin.Checks -- --ownership-only`
 checks pipe/argument preservation, abrupt owner death, abrupt supervisor death,
 nested workers, concurrent live-owner isolation, identity mismatch, PID reuse,
 malformed/legacy records, failed ownership acquisition, failed rename and partial
@@ -110,6 +110,6 @@ The native Slang transport checks exercise real filtered media, cancellation,
 shader failure and process shutdown through the supervisor.
 
 The Windows menu regression runs with
-`dotnet run --project tests/Starfin.Dvd.Plugin.Checks -- --menu-loop-check <ffmpeg.exe>`.
+`dotnet run --project tests/Starbase.Plugin.Checks -- --menu-loop-check <ffmpeg.exe>`.
 It uses a bare executable name beside the host, generates a short menu video,
 verifies HLS readiness and segment delivery, then verifies retirement cleanup.

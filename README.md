@@ -1,6 +1,8 @@
-# Starfin: A Jellyfin DVD ISO Player
+# Starbase for Starfin
 
-The Starfin DVD player is a Jellyfin 12 plugin built with .NET 10. It scans libraries of DVD ISOs and extracted DVD folders, extracts menu assets, and creates a DVD manifest. The
+Starbase is a Jellyfin 12 plugin built with .NET 10 that provides extended features for Starfin. Open **DVD Player** on its dashboard landing page to configure DVD libraries. In **Enhanced Collections**, use the template editor to create and edit documents with sections, headings, and text. Saved templates live under `starbase/enhanced-collections/templates` in Jellyfin's data directory.
+
+DVD Player scans libraries of DVD ISOs and extracted DVD folders, extracts menu assets, and creates a DVD manifest. The
 [Starfin](https://github.com/thedavidhoffman/starfin-roku) Roku client then reads the manifest for a DVD and requests the DVD menu assets, rebuilding interactable DVD menus on the front-end and streaming playback directly from the ISO file.
 
 This plugin is currently only supported by my [Starfin](https://github.com/thedavidhoffman/starfin-roku) Roku client, but there is an API that is documented in this project
@@ -33,7 +35,7 @@ This plugin was built using Codex.
 
 ## Functionality and platform support
 
-Starfin DVD provides the Jellyfin server functionality used by the
+Starbase provides the Jellyfin server functionality used by the
 [Starfin](https://github.com/thedavidhoffman/starfin-roku) Roku client. It is not a standalone DVD player.
 
 Supported functionality includes:
@@ -95,17 +97,17 @@ you do not need to install a separate FFmpeg.
 
 ### Install on Windows
 
-1. Obtain `Starfin.Dvd.Plugin-win-x64.beta.0.1.zip`. See releases.
+1. Obtain `Starbase.Plugin-win-x64.beta.0.1.zip`. See releases.
 2. Stop the Jellyfin server, including its Windows service if installed as one.
 3. Locate the server's configured `plugins` directory. A common Windows location
    is `C:\ProgramData\Jellyfin\Server\plugins`; custom installations may use a
    different data location.
-4. Create a `Starfin DVD` folder inside `plugins` and extract the ZIP's contents
+4. Create a `Starbase` folder inside `plugins` and extract the ZIP's contents
    directly into it. Do not add an extra nested package folder.
-5. Start Jellyfin. Open its dashboard's Plugins page and confirm **Starfin DVD**
+5. Start Jellyfin. Open its dashboard's Plugins page and confirm **Starbase**
    is listed as active. If it reports an error, check the Jellyfin server log and
    confirm the complete package was extracted and the server version matches.
-6. Open the plugin configuration, add your server-side ISO folders using
+6. Open **Starbase → DVD Player**, add your server-side DVD folders using
    **Manage folders**, save them, and select **Scan library**. Scanning continues
    if you leave the page. Review progress and the Logs tab for failures.
 7. Open DVDs in the compatible Starfin client after scanning completes. Use
@@ -116,21 +118,24 @@ license files from the ZIP retained:
 
 ```text
 plugins/
-  Starfin DVD/
-    Starfin.Dvd.Plugin.dll
+  Starbase/
+    Starbase.Plugin.dll
     meta.json
     plugin-image.png
     ffmpeg/
       ffmpeg.exe
     dvdnav/
-      Starfin.Dvd.NativeHost.exe
+      Starbase.Dvd.NativeHost.exe
       ...
 ```
 
 Keep ISOs outside the plugin installation folder. Generated libraries, manifests,
-metadata and artwork are stored under Jellyfin's data directory in `starfin-dvd`,
+metadata and artwork are stored under Jellyfin's data directory in `starbase/dvd-player`,
 separately from the installed binaries. The plugin's **About** tab shows both its
-installation and data directories.
+installation and data directories. Installations with an older `data/starfin-dvd`
+catalog start with an empty DVD library at the new location. To carry that catalog
+forward manually, stop Jellyfin before moving the old directory to
+`data/starbase/dvd-player` on a server where the destination does not yet exist.
 
 ## DVD file and folder conventions
 
@@ -301,8 +306,8 @@ than blocking setup.
 It can be removed when no build/test is running; keep any samples or packages you
 want to retain. No dependency needs to be copied from an experiment directory.
 
-Outputs: `artifacts/Starfin.Dvd.Plugin-win-x64.beta.0.1.zip` and
-`artifacts/Starfin.Dvd.Plugin-linux-x64.beta.0.1.zip`. Packaging does not deploy.
+Outputs: `artifacts/Starbase.Plugin-win-x64.beta.0.1.zip` and
+`artifacts/Starbase.Plugin-linux-x64.beta.0.1.zip`. Packaging does not deploy.
 Use `-OutputDirectory .artifacts/build` to put release ZIPs and packaging staging
 under `.artifacts/build` instead of the default output directory.
 See [FFmpeg setup](tools/ffmpeg/README.md) and
@@ -316,10 +321,10 @@ posters and API usage.
 
 ## Use and upgrade
 
-In Starfin DVD settings, add server folders, save libraries, and scan. Each folder
+In **Starbase → DVD Player**, add server folders, save libraries, and scan. Each folder
 is a library; ISOs in its subfolders belong to that library. Assets and manifests
 are persisted in Jellyfin's data directory. Starfin uses the authenticated
-`Starfin/Dvd/Libraries` catalog and follows returned manifest and media paths.
+`Starbase/Dvd/Libraries` catalog and follows returned manifest and media paths.
 
 Removing a library in **Manage folders** and saving immediately withdraws its library/disc
 records and queues background deletion of extracted menus and manifests, custom library
@@ -339,10 +344,10 @@ or playback locks. Interrupted cleanup resumes after restart.
    or migration instructions. Back up your Jellyfin configuration and plugin data.
 2. Stop Jellyfin and move the previous plugin installation folder outside the
    `plugins` directory so Jellyfin cannot load duplicate copies.
-3. Create a fresh `Starfin DVD` folder and extract the complete new ZIP into it.
+3. Create a fresh `Starbase` folder and extract the complete new ZIP into it.
    Replace **all** bundled components, including `dvdnav` and `ffmpeg`; copying
    only the plugin DLL can leave an incompatible helper installed.
-4. Preserve the separate `starfin-dvd` data directory and your source ISOs.
+4. Preserve the separate `starbase/dvd-player` data directory and your source ISOs.
 5. Restart Jellyfin, confirm the plugin is active, and check its version on the
    **About** tab. Update Starfin when required by the package notes.
 
@@ -352,9 +357,9 @@ plugin request it; an upgrade does not automatically require disc re-extraction.
 ## Checks
 
 ```powershell
-dotnet run --project tests/Starfin.Dvd.Checks -c Release
-dotnet run --project tests/Starfin.Dvd.Plugin.Checks -c Release
-dotnet run --project tests/Starfin.Dvd.Import.Checks -c Release
+dotnet run --project tests/Starbase.Dvd.Checks -c Release
+dotnet run --project tests/Starbase.Plugin.Checks -c Release
+dotnet run --project tests/Starbase.Dvd.Import.Checks -c Release
 node tests/folder-picker-checks.cjs
 ```
 
@@ -364,10 +369,10 @@ fixtures in `tests/Fixtures` contain no DVD media or prepared navigation overrid
 The standalone inspector remains available:
 
 ```powershell
-dotnet run --project src/Starfin.Dvd.Inspect -- 'X:\DVD ISO\disc.iso' artifacts/inspection
+dotnet run --project src/Starbase.Dvd.Inspect -- 'X:\DVD ISO\disc.iso' artifacts/inspection
 ```
 
-For asset export, add `--ffmpeg <ffmpeg.exe> --dvd-helper <Starfin.Dvd.NativeHost.exe>`.
+For asset export, add `--ffmpeg <ffmpeg.exe> --dvd-helper <Starbase.Dvd.NativeHost.exe>`.
 The helper must have its native `dvdnav` dependencies beside it. Inspection and
 plugin imports use the same native extraction and optimized media conversion;
 inspection retains its raw VOBs and exported files under `assets/`.

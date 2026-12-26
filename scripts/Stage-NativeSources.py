@@ -16,7 +16,7 @@ FILES = (
     'tools/dvdnav/sources.lock.json',
     'tools/dvdnav/README.md',
     'tools/process-guard/process-guard.c',
-    'src/Starfin.Dvd.Plugin/LICENSE',
+    'src/Starbase.Plugin/LICENSE',
 )
 
 

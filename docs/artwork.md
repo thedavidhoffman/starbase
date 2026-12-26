@@ -20,12 +20,12 @@ or cropping. Uploading a 16:9 image is recommended; no crop editor is included.
 ## Storage and lifecycle
 
 The original fourth image selected during design (cyan/violet disc, no DVD logo)
-is `src/Starfin.Dvd.Plugin/Assets/default-library.png`, embedded in the DLL. It is
+is `src/Starbase.Plugin/Modules/DvdPlayer/Assets/default-library.png`, embedded in the DLL. It is
 the shared default for home and library cards. A versioned source copy is recreated
 under Jellyfin's cache as needed for its image processor. It is not a custom upload.
 
 ```text
-<Jellyfin data>/starfin-dvd/artwork/
+<Jellyfin data>/starbase/dvd-player/artwork/
   artwork.json
   home/<image-id>.jpg-or-png
   libraries/<library-id>/<image-id>.jpg-or-png
@@ -52,9 +52,9 @@ library removal.
 Authenticated GET/HEAD routes:
 
 ```http
-GET /Starfin/Dvd/Images/Home
-GET /Starfin/Dvd/Images/Libraries/{libraryId}
-GET /Starfin/Dvd/Images/Titles/{metadataId}/Poster
+GET /Starbase/Dvd/Images/Home
+GET /Starbase/Dvd/Images/Libraries/{libraryId}
+GET /Starbase/Dvd/Images/Titles/{metadataId}/Poster
 ```
 
 All support optional `width=1..2048`, preserving aspect ratio through Jellyfin's
@@ -72,13 +72,13 @@ a matching `If-None-Match` receive 304 with ETag/cache headers and no image body
 clients reuse the image they cached. Changed bytes return 200 with the current
 image and ETag. Identical bytes keep the same ETag even after re-upload/reset.
 
-Starfin's primary strategy is versioned URLs. Read `homeImageTag` from authenticated
-`Starfin/Dvd/Info`, then request `Starfin/Dvd/Images/Home?tag=<homeImageTag>&width=600`.
+Starfin's primary strategy is versioned URLs. Read `modules.dvd.libraryImageTag` from authenticated
+`Starbase/Info`, then request `Starbase/Dvd/Images/Home?tag=<libraryImageTag>&width=600`.
 No catalog fetch, automatic ETag revalidation, or random session parameter is needed
 at startup. Unversioned Home requests retain ETag revalidation for other consumers;
 a client without cached image bytes must make an unconditional request.
 
-`GET Starfin/Dvd/Libraries` now returns top-level `artworkPath` for the home image,
+`GET Starbase/Dvd/Libraries` now returns top-level `artworkPath` for the home image,
 plus `artworkPath` on each library. The individual library response also includes
 `artworkPath`. Paths include `?tag=...` and are relative to the server base, like
 poster paths. Use the supplied paths, append `&width=600` if desired, and preserve
@@ -87,9 +87,9 @@ the Jellyfin base path and Authorization header.
 The exact image URL shapes are:
 
 ```text
-Starfin/Dvd/Images/Home?tag=<homeImageTag>
-Starfin/Dvd/Images/Libraries/{libraryId}?tag=<libraryImageTag>
-Starfin/Dvd/Images/Titles/{metadataId}/Poster?tag=<posterImageTag>
+Starbase/Dvd/Images/Home?tag=<libraryImageTag>
+Starbase/Dvd/Images/Libraries/{libraryId}?tag=<libraryImageTag>
+Starbase/Dvd/Images/Titles/{metadataId}/Poster?tag=<posterImageTag>
 ```
 
 Poster tags use the persisted poster filename identity, not metadata modification
@@ -98,7 +98,7 @@ recognized for image versioning; `v` is not a compatibility alias. A Home reques
 with only `v` is therefore unversioned. Supplied tags are cache keys, not requests
 to retrieve historical images: these endpoints serve current artwork.
 
-**The old `Starfin/Dvd/Metadata/{metadataId}/Poster` route is removed.** All returned
+**The old `Starbase/Dvd/Metadata/{metadataId}/Poster` route is removed.** All returned
 `posterPath` values now use `Images/Titles/.../Poster`. Refresh client catalog/metadata
 to discard old cached URLs. No metadata migration or ISO rescan is required. Clients
 that construct old URLs must change; clients using fresh supplied URLs need no
@@ -111,11 +111,11 @@ DVD data cleanup. A removed library's deletion job remains pending until both
 parts succeed; source folders and ISO files are never deleted.
 
 ```http
-GET    /Starfin/Dvd/Configuration/Artwork
-PUT    /Starfin/Dvd/Configuration/Artwork/Home
-DELETE /Starfin/Dvd/Configuration/Artwork/Home
-PUT    /Starfin/Dvd/Configuration/Artwork/Libraries/{libraryId}
-DELETE /Starfin/Dvd/Configuration/Artwork/Libraries/{libraryId}
+GET    /Starbase/Dvd/Configuration/Artwork
+PUT    /Starbase/Dvd/Configuration/Artwork/Home
+DELETE /Starbase/Dvd/Configuration/Artwork/Home
+PUT    /Starbase/Dvd/Configuration/Artwork/Libraries/{libraryId}
+DELETE /Starbase/Dvd/Configuration/Artwork/Libraries/{libraryId}
 ```
 
 Requires Jellyfin elevated permissions. PUT uses multipart form data with field

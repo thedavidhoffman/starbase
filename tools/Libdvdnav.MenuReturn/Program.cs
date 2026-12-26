@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
-using Starfin.Dvd;
+using Starbase.Dvd;
 
 // Isolated native experiment. No plugin, production data, HLS or API changes.
 Native.SetDllDirectory(Path.GetFullPath(args[0]));

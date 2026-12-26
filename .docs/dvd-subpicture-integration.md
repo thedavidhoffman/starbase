@@ -29,14 +29,14 @@ The implementation uses FFmpeg's [DVD subtitle decoder](https://github.com/FFmpe
 Native checks without an ISO:
 
 ```powershell
-dotnet run --project tests/Starfin.Dvd.Native.Checks -c Release --no-build
-dotnet run --project tests/Starfin.Dvd.Native.Checks -c Release --no-build -- --ffmpeg tools/ffmpeg/win-x64/ffmpeg.exe artifacts/subpicture-checks
+dotnet run --project tests/Starbase.Dvd.Native.Checks -c Release --no-build
+dotnet run --project tests/Starbase.Dvd.Native.Checks -c Release --no-build -- --ffmpeg tools/ffmpeg/win-x64/ffmpeg.exe artifacts/subpicture-checks
 ```
 
 For fixture integration, copy the three `libdvd*.dll` dependencies from the existing native bundle into the check executable's output directory, then run each scenario in its own process:
 
 ```powershell
-dotnet tests/Starfin.Dvd.Native.Checks/bin/Release/net10.0/Starfin.Dvd.Native.Checks.dll '<Robots ISO path>' tools/ffmpeg/win-x64/ffmpeg.exe info artifacts/subpicture-info
+dotnet tests/Starbase.Dvd.Native.Checks/bin/Release/net10.0/Starbase.Dvd.Native.Checks.dll '<Robots ISO path>' tools/ffmpeg/win-x64/ffmpeg.exe info artifacts/subpicture-info
 ```
 
 Other scenario names: `subtitles`, `commentary`, `off`. Use a fresh output folder. Tests never deploy to Jellyfin or access installed library data.

@@ -11,7 +11,7 @@ genisoimage -quiet -dvd-video -o /out/smoke/test.iso /out/smoke/dvd
 cat > /out/smoke/host.json <<'JSON'
 {"iso":"/out/smoke/test.iso","ffmpeg":"/out/package/ffmpeg/ffmpeg","output":"/out/smoke/playback"}
 JSON
-printf '%s\n' '{"titleSet":1,"firstSector":0,"lastSector":0,"fileName":"menu.vob"}' | "$stage/dvdnav/Starfin.Dvd.NativeHost" --extract-menus /out/smoke/test.iso /out/smoke/extracted > /out/smoke/extraction.json
+printf '%s\n' '{"titleSet":1,"firstSector":0,"lastSector":0,"fileName":"menu.vob"}' | "$stage/dvdnav/Starbase.Dvd.NativeHost" --extract-menus /out/smoke/test.iso /out/smoke/extracted > /out/smoke/extraction.json
 grep -q '"ok":true' /out/smoke/extraction.json
 test "$(stat -c %s /out/smoke/extracted/menu.vob)" = 2048
 echo 'PASS Linux native menu extraction'
