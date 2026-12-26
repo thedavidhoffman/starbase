@@ -9,7 +9,7 @@ This plugin is currently only supported by my [Starfin](https://github.com/theda
  that would allow other clients for both Roku and other platforms to support DVD ISO
  playback using this plugin.
 
-ISSUES ARE TURNED OFF IN THIS REPO. Please use [Discussions](https://github.com/thedavidhoffman/starfin-jf-dvd-plugin/discussions) instead. I've turned off issues since this is a beta and I don't want 1,000 issues open. This is a temporary measure and we'll see how discussions work for the time being.
+ISSUES ARE TURNED OFF IN THIS REPO. Please use [Discussions](https://github.com/thedavidhoffman/starbase/discussions) instead. I've turned off issues since this is a beta and I don't want 1,000 issues open. This is a temporary measure and we'll see how discussions work for the time being.
 
 ## Table of contents
 
