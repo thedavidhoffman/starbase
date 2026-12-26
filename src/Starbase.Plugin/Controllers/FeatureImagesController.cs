@@ -9,23 +9,29 @@ namespace Starbase.Plugin.Controllers;
 [ResponseCache(Duration = 86400)]
 public sealed class FeatureImagesController : ControllerBase
 {
-    [HttpGet("starbase-page-banner.png")]
-    public IActionResult Banner() => Image("starbase-page-banner.png");
+    [HttpGet("starbase-banner.png")]
+    public IActionResult Banner() => Image("starbase-banner.png");
+
+    [HttpGet("dvd-player-banner-tall.png")]
+    public IActionResult DvdPlayerTallBanner() => Image("dvd-player-banner-tall.png");
 
     [HttpGet("dvd-player-banner.png")]
     public IActionResult DvdPlayerBanner() => Image("dvd-player-banner.png");
 
+    [HttpGet("dvd-player-banner-beta.png")]
+    public IActionResult DvdPlayerBetaBanner() => Image("dvd-player-banner-beta.png");
+
+    [HttpGet("enhanced-collections-banner-tall.png")]
+    public IActionResult EnhancedCollectionsTallBanner() => Image("enhanced-collections-banner-tall.png");
+
     [HttpGet("enhanced-collections-banner.png")]
     public IActionResult EnhancedCollectionsBanner() => Image("enhanced-collections-banner.png");
 
-    [HttpGet("dvd-player.png")]
-    public IActionResult DvdPlayer() => Image("dvd-player.png");
+    [HttpGet("dvd-player-card.png")]
+    public IActionResult DvdPlayerCard() => Image("dvd-player-card.png");
 
-    [HttpGet("dvd-player-lunar.png")]
-    public IActionResult DvdPlayerLunar() => Image("dvd-player-lunar.png");
-
-    [HttpGet("enhanced-collections.png")]
-    public IActionResult EnhancedCollections() => Image("enhanced-collections.png");
+    [HttpGet("enhanced-collections-card.png")]
+    public IActionResult EnhancedCollectionsCard() => Image("enhanced-collections-card.png");
 
     [HttpGet("more-coming-soon.png")]
     public IActionResult MoreComingSoon() => Image("more-coming-soon.png");

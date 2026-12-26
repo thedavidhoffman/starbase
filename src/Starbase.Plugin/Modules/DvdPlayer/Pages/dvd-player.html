@@ -4,15 +4,16 @@
 <body>
 <div id="StarbaseDvdPlayerPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
     <style>
-        #StarbaseDvdPlayerPage .module-banner { margin: 1rem 0; }
+        #StarbaseDvdPlayerPage .module-banner { position:relative; }
+        #StarbaseDvdPlayerPage .module-banner h1 { margin:0; }
         #StarbaseDvdPlayerPage .module-banner img { display: block; width: 100%; height: auto; border-radius: .75rem; }
-        #StarbaseDvdPlayerPage .sf-beta-notice { box-sizing:border-box; margin:20px 0 24px; padding:24px; background:#252525; color:#eee; border:1px solid #777; border-left:4px solid #e5ad32; border-radius:8px; }
-        #StarbaseDvdPlayerPage .sf-beta-notice h2 { display:flex; align-items:center; gap:12px; margin:0 0 12px; font-size:1.25em; line-height:1.4; }
-        #StarbaseDvdPlayerPage .sf-beta-notice svg { width:24px; height:24px; flex-shrink:0; color:#e5ad32; }
-        #StarbaseDvdPlayerPage .sf-beta-notice p { margin:0; line-height:1.6; }
-        @media(max-width:600px) { #StarbaseDvdPlayerPage .sf-beta-notice { padding:16px; } }
-        #StarbaseDvdPlayerPage .sf-project-link,
-        #StarbaseDvdPlayerPage .sf-project-link:visited { color:#fff; }
+        #StarbaseDvdPlayerPage .sf-beta-notice strong { display:inline-block; padding:.2em .75em; border-radius:1em; color:#14171d; background:#ffb300; }
+        @media (min-width:768px) {
+            #StarbaseDvdPlayerPage .sf-beta-notice { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+        }
+        #StarbaseDvdPlayerPage .sf-project-link { position:absolute; top:clamp(4px, 1vw, 14px); right:clamp(4px, 1vw, 14px); display:inline-flex; align-items:center; min-height:2rem; padding:0 .8rem; border-radius:2rem; background:#fff; color:#14171d; font-weight:700; text-decoration:none; box-shadow:0 2px 6px #0008; }
+        #StarbaseDvdPlayerPage .sf-project-link:hover { text-decoration:underline; }
+        #StarbaseDvdPlayerPage .sf-project-link:focus-visible { outline:3px solid #101820; box-shadow:0 0 0 6px #fff; }
         #StarbaseDvdPlayerPage .starfin-tabs { display:flex; gap:.5em; overflow-x:auto; border-bottom:1px solid rgba(128,128,128,.4); margin:1.5em 0; }
         #StarbaseDvdPlayerPage .starfin-tab { background:transparent; color:inherit; border:0; border-bottom:3px solid transparent; padding:1em; font:inherit; cursor:pointer; white-space:nowrap; }
         #StarbaseDvdPlayerPage .starfin-tab[aria-selected="true"] { border-bottom-color:#00a4dc; color:#00a4dc; font-weight:bold; }
@@ -139,14 +140,14 @@
     </style>
     <div data-role="content">
         <div class="content-primary">
-            <a class="sf-project-link" href="#/configurationpage?name=starbase">← Starbase</a>
-            <h1 class="module-banner"><img data-image="dvd-player-banner.png" width="1920" height="384" alt="Starbase — DVD Player"></h1>
-            <aside class="sf-beta-notice" aria-labelledby="starfinBetaHeading">
-                <h2 id="starfinBetaHeading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".8" fill="currentColor" stroke="none"/></svg><span>DVD playback is in beta</span></h2>
-                <p>This feature is experimental. Compatibility varies by disc, and you may encounter issues with DVD menus, navigation, audio, subtitles, or playback. Some discs may not play correctly. Please report problems to help us improve the quality of this feature.</p>
-            </aside>
-            <p><a class="sf-project-link" href="https://channelstore.roku.com/details/872d97aa0ce8da71a95734f7df45ca30:6de06d71e5e967932ed056d6292bd1ce/starfin" target="_blank" rel="noopener noreferrer">Get Starfin for Roku &#8599;</a></p>
-            <p><a class="sf-project-link" href="https://github.com/thedavidhoffman/starfin-roku" target="_blank" rel="noopener noreferrer">Explore Starfin Roku on GitHub &#8599;</a></p>
+            <header class="module-banner">
+                <h1><picture>
+                    <source media="(min-width: 768px)" data-image="dvd-player-banner-beta.png" width="1534" height="192">
+                    <img data-image="dvd-player-banner-tall.png" width="1920" height="384" alt="Starbase — DVD Player">
+                </picture></h1>
+                <a class="sf-project-link" href="#/configurationpage?name=starbase">Starbase home</a>
+            </header>
+            <p class="sf-beta-notice"><strong>In Beta</strong> Compatibility varies by disc</p>
             <p id="starfinDvdMessage" role="status" aria-live="polite"></p>
             <div class="starfin-tabs" role="tablist" aria-label="DVD configuration">
                 <button type="button" id="starfinLibrariesTab" class="starfin-tab" role="tab" aria-selected="true" aria-controls="starfinLibrariesPanel">Libraries</button>
@@ -1224,6 +1225,8 @@
     </script>
     <script>
         document.querySelector('#StarbaseDvdPlayerPage').addEventListener('pageshow', function () {
+            const wideBanner = this.querySelector('.module-banner source');
+            wideBanner.srcset = ApiClient.getUrl('Starbase/Images/' + wideBanner.dataset.image);
             const banner = this.querySelector('.module-banner img');
             banner.src = ApiClient.getUrl('Starbase/Images/' + banner.dataset.image);
         });

@@ -196,8 +196,8 @@ async function run() {
         assert.deepEqual(await page.locator('textarea').evaluateAll(els=>els.map(el=>el.value)),['Final scene','Arrival']);
         const chooser = page.waitForEvent('filechooser');
         await click('Image');
-        await (await chooser).setFiles('src/Starbase.Plugin/Assets/dvd-player.png');
-        const uploaded = page.getByRole('img',{name:'dvd-player.png'});
+        await (await chooser).setFiles('src/Starbase.Plugin/Assets/dvd-player-card.png');
+        const uploaded = page.getByRole('img',{name:'dvd-player-card.png'});
         await uploaded.waitFor();
         await uploaded.evaluate(el=>el.decode());
         async function imageStyle(img, before, after) {
@@ -287,7 +287,7 @@ async function run() {
         await page.setViewportSize({width:1200,height:1000});
         const cellChooser = page.waitForEvent('filechooser');
         await cells.first().getByRole('button',{name:'Image',exact:true}).click();
-        await (await cellChooser).setFiles('src/Starbase.Plugin/Assets/enhanced-collections.png');
+        await (await cellChooser).setFiles('src/Starbase.Plugin/Assets/enhanced-collections-card.png');
         await cells.first().getByRole('img').waitFor();
         await imageStyle(cells.first().getByRole('img'),'Plain','Card');
         await click('Save');
@@ -308,7 +308,7 @@ async function run() {
         const imageGrip = cells.first().getByRole('button',{name:/^Image block/});
         await imageGrip.click();
         const imagePrompt = await deletePrompt('Delete this image?');
-        assert.equal(await imagePrompt.locator('p').textContent(),'enhanced-collections.png');
+        assert.equal(await imagePrompt.locator('p').textContent(),'enhanced-collections-card.png');
         await imagePrompt.getByRole('button',{name:'Cancel'}).click();
         assert.ok(await imageGrip.evaluate(el=>el === document.activeElement));
         await click('Columns block 4 actions');

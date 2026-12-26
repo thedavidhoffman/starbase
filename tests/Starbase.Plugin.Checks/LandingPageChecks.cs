@@ -12,7 +12,7 @@ internal static class LandingPageChecks
         if (!html.Contains("href=\"#/configurationpage?name=starbase-dvd-player\""))
             throw new Exception("DVD Player card must open the existing DVD configuration page");
 
-        foreach (string name in new[] { "starbase-page-banner.png", "dvd-player-lunar.png", "enhanced-collections.png" })
+        foreach (string name in new[] { "starbase-banner.png", "dvd-player-card.png", "enhanced-collections-card.png" })
         {
             if (!html.Contains($"data-image=\"{name}\"")) throw new Exception($"Missing landing artwork for {name}");
             using var response = await client.GetAsync("/jellyfin/Starbase/Images/" + name);

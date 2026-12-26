@@ -4,19 +4,29 @@
 <body>
 <div id="StarbaseCollectionsPage" data-role="page" class="page type-interior pluginConfigurationPage">
     <style>
-        #StarbaseCollectionsPage .module-banner { margin: 1rem 0; }
+        #StarbaseCollectionsPage .module-banner { position:relative; margin-bottom:1rem; }
+        #StarbaseCollectionsPage .module-banner h1 { margin:0; }
         #StarbaseCollectionsPage .module-banner img { display: block; width: 100%; height: auto; border-radius: .75rem; }
-        #StarbaseCollectionsPage .content-primary { max-width: 76rem; }
-        #StarbaseCollectionsPage a { color: inherit; }
+        #StarbaseCollectionsPage .content-primary { max-width:none; }
+        #StarbaseCollectionsPage .sf-project-link { position:absolute; top:clamp(4px, 1vw, 14px); right:clamp(4px, 1vw, 14px); display:inline-flex; align-items:center; min-height:2rem; padding:0 .8rem; border-radius:2rem; background:#fff; color:#14171d; font-weight:700; text-decoration:none; box-shadow:0 2px 6px #0008; }
+        #StarbaseCollectionsPage .sf-project-link:hover { text-decoration:underline; }
+        #StarbaseCollectionsPage .sf-project-link:focus-visible { outline:3px solid #101820; box-shadow:0 0 0 6px #fff; }
         #StarbaseCollectionsPage .open-editor { display: inline-block; padding: .6em 1em; border-radius: .45rem; background: #c6d5ff; color: #17223d; font-weight: 650; text-decoration: none; }
     </style>
     <div data-role="content"><div class="content-primary">
-        <a href="#/configurationpage?name=starbase">← Starbase</a>
-        <h1 class="module-banner"><img data-image="enhanced-collections-banner.png" width="1920" height="384" alt="Starbase — Enhanced Collections"></h1>
+        <header class="module-banner">
+            <h1><picture>
+                <source media="(min-width: 768px)" data-image="enhanced-collections-banner.png" width="1534" height="192">
+                <img data-image="enhanced-collections-banner-tall.png" width="1920" height="384" alt="Starbase — Enhanced Collections">
+            </picture></h1>
+            <a class="sf-project-link" href="#/configurationpage?name=starbase">Starbase home</a>
+        </header>
         <a class="open-editor" href="#/configurationpage?name=starbase-template-editor">Open template editor</a>
     </div></div>
     <script>
         document.querySelector('#StarbaseCollectionsPage').addEventListener('pageshow', function () {
+            const wideBanner = this.querySelector('.module-banner source');
+            wideBanner.srcset = ApiClient.getUrl('Starbase/Images/' + wideBanner.dataset.image);
             const banner = this.querySelector('.module-banner img');
             banner.src = ApiClient.getUrl('Starbase/Images/' + banner.dataset.image);
         });
