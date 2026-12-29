@@ -11,6 +11,10 @@ internal static class LandingPageChecks
         string html = await reader.ReadToEndAsync();
         if (!html.Contains("href=\"#/configurationpage?name=starbase-dvd-player\""))
             throw new Exception("DVD Player card must open the existing DVD configuration page");
+        if (!html.Contains("href=\"#/configurationpage?name=starbase-enhanced-collections\""))
+            throw new Exception("Enhanced Collections card must open its configuration page");
+        if (!html.Contains("data-image=\"starbase-banner.png\""))
+            throw new Exception("Missing Starbase homepage banner");
 
         foreach (string destination in new[] {
             "https://github.com/thedavidhoffman/starbase",
@@ -24,7 +28,6 @@ internal static class LandingPageChecks
 
         foreach (string name in new[] { "starbase-banner.png", "starfin-roku-card.png", "dvd-player-card.png", "enhanced-collections-card.png" })
         {
-            if (!html.Contains($"data-image=\"{name}\"")) throw new Exception($"Missing landing artwork for {name}");
             using var response = await client.GetAsync("/jellyfin/Starbase/Images/" + name);
             response.EnsureSuccessStatusCode();
             var bytes = await response.Content.ReadAsByteArrayAsync();

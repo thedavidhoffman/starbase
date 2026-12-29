@@ -5,6 +5,7 @@
 <div id="StarbaseLandingPage" data-role="page" class="page type-interior pluginConfigurationPage">
     <style>
         #StarbaseLandingPage .content-primary { max-width: none; }
+        #StarbaseLandingPage .banner, #StarbaseLandingPage .features { max-width:90rem; margin-inline:auto; }
         #StarbaseLandingPage .banner { position:relative; }
         #StarbaseLandingPage .banner h1 { margin:0; }
         #StarbaseLandingPage .banner img { display: block; width: 100%; height: auto; border-radius: .75rem; }
@@ -14,19 +15,39 @@
         #StarbaseLandingPage .roku-link { background:#ffb300; }
         #StarbaseLandingPage .badge-link:hover { text-decoration:underline; }
         #StarbaseLandingPage .badge-link:focus-visible { outline:3px solid #101820; box-shadow:0 0 0 6px #fff; }
-        #StarbaseLandingPage .features { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:1.5rem; margin-top:1.5rem; }
-        #StarbaseLandingPage .roku-art { container-type:inline-size; }
-        #StarbaseLandingPage .card-links { position:absolute; inset:3% 3.5% 5%; display:flex; align-items:flex-end; gap:.4rem; pointer-events:none; }
-        #StarbaseLandingPage .card-links .badge-link { min-height:clamp(24px,9cqi,36px); padding:0 .7rem; font-size:clamp(.8rem,4cqi,1rem); white-space:nowrap; pointer-events:auto; }
-        @container (max-width:26rem) {
-            #StarbaseLandingPage .card-links { align-items:flex-start; }
-            #StarbaseLandingPage .card-links .roku-link { position:absolute; bottom:0; left:0; }
+        #StarbaseLandingPage .features {
+            display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr));
+            gap:1rem; margin-top:clamp(1rem,2vw,2rem);
         }
-        #StarbaseLandingPage .feature-description { font-size: 1.125rem; line-height: 1.5; margin: .75rem 0 0; }
-        #StarbaseLandingPage .feature { position: relative; display: block; margin: 0; border-radius: .75rem; }
-        #StarbaseLandingPage .feature img { display: block; width: 100%; height: auto; border-radius: inherit; }
-        #StarbaseLandingPage a.feature:hover, #StarbaseLandingPage a.feature:focus-visible { outline: 3px solid #bfcfff; outline-offset: 4px; }
-        @media (max-width: 48rem) { #StarbaseLandingPage .features { grid-template-columns: 1fr; } }
+        #StarbaseLandingPage .feature {
+            box-sizing:border-box; display:grid; grid-template-columns:clamp(3.5rem,6vw,6rem) minmax(0,1fr);
+            align-items:center; gap:1rem; min-width:0;
+            padding:1.25rem; min-height:9rem; border:1px solid #38383e; border-radius:.85rem;
+            background:#1c1c20; color:#f5f0e6; text-decoration:none;
+        }
+        #StarbaseLandingPage a.feature { grid-auto-columns:auto; grid-auto-flow:column; }
+        #StarbaseLandingPage a.feature:hover { background:#242429; border-color:#73737e; }
+        #StarbaseLandingPage a.feature:focus-visible { outline:3px solid #bfcfff; outline-offset:3px; }
+        #StarbaseLandingPage .feature-copy { min-width:0; border-left:1px solid #626064; padding-left:1rem; }
+        #StarbaseLandingPage .feature h2 { margin:0; font-size:clamp(1.15rem,1.45vw,1.45rem); font-weight:700; line-height:1.2; }
+        #StarbaseLandingPage .feature p { margin:.4rem 0 0; color:#e1ded9; line-height:1.4; font-size:1rem; }
+        #StarbaseLandingPage .card-links { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.75rem; }
+        #StarbaseLandingPage .card-links .badge-link { min-height:1.9rem; padding:0 .7rem; font-size:.85rem; white-space:nowrap; }
+        #StarbaseLandingPage a.feature::after {
+            content:""; width:.55rem; height:.55rem; flex:none; margin-right:.15rem;
+            border:solid currentColor; border-width:2px 2px 0 0; transform:rotate(45deg);
+        }
+        #StarbaseLandingPage .tv-icon { display:block; width:100%; height:auto; color:#faefd9; }
+        #StarbaseLandingPage .disc-icon, #StarbaseLandingPage .posters-icon { width:min(100%,4.5rem); justify-self:center; }
+        #StarbaseLandingPage .disc-icon {
+            box-sizing:border-box; aspect-ratio:1; border:2px solid #eee7d9; border-radius:50%;
+            background:radial-gradient(circle,#222328 0 9%,#eee8d8 10% 16%,#27272b 17% 23%,transparent 24%),
+                conic-gradient(from 35deg,#f9dfaf,#d1eef0,#c1b5ea,#ffd8b5,#cbeaba,#b7d4f5,#f9dfaf);
+        }
+        @media (max-width:28rem) {
+            #StarbaseLandingPage .feature { gap:.75rem; padding:1rem; min-height:7rem; }
+            #StarbaseLandingPage .feature-copy { padding-left:.75rem; }
+        }
     </style>
     <div data-role="content">
         <div class="content-primary">
@@ -37,29 +58,55 @@
                 </div>
             </header>
             <div class="features">
-                <div>
-                    <div class="feature roku-art">
-                        <img data-image="starfin-roku-card.png" width="1280" height="720" alt="Starfin for Roku">
+                <section class="feature" aria-labelledby="starbase-roku-title">
+                    <svg class="tv-icon" viewBox="0 0 110 76" aria-hidden="true" focusable="false">
+                        <g fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round">
+                            <rect x="4" y="4" width="77" height="54" rx="9"/>
+                            <path d="M24 59l-6 11m44-11 6 11"/>
+                        </g>
+                        <rect x="73" y="10" width="36" height="65" rx="13" fill="#1c1c20"/>
+                        <rect x="76" y="12" width="31" height="61" rx="12" fill="currentColor"/>
+                        <g fill="#1c1c20">
+                            <circle cx="86" cy="25" r="3.4"/><circle cx="97" cy="25" r="3.4"/>
+                            <circle cx="86" cy="35" r="3.4"/><circle cx="97" cy="35" r="3.4"/>
+                            <circle cx="86" cy="45" r="3.4"/><circle cx="97" cy="45" r="3.4"/>
+                            <circle cx="91.5" cy="56" r="3.4"/>
+                        </g>
+                    </svg>
+                    <div class="feature-copy">
+                        <h2 id="starbase-roku-title">Starfin for Roku</h2>
+                        <p>A Jellyfin client for Roku.</p>
                         <div class="card-links">
-                            <a class="badge-link roku-link" href="https://channelstore.roku.com/details/872d97aa0ce8da71a95734f7df45ca30:6de06d71e5e967932ed056d6292bd1ce/starfin" target="_blank" rel="noopener noreferrer">Get Starfin on Roku</a>
+                            <a class="badge-link roku-link" href="https://channelstore.roku.com/details/872d97aa0ce8da71a95734f7df45ca30:6de06d71e5e967932ed056d6292bd1ce/starfin" target="_blank" rel="noopener noreferrer">Get it on Roku</a>
                             <a class="badge-link" href="https://starfin-tv.com/" aria-label="Starfin website" target="_blank" rel="noopener noreferrer">Website</a>
                             <a class="badge-link" href="https://github.com/thedavidhoffman/starfin-roku" aria-label="Starfin on GitHub" target="_blank" rel="noopener noreferrer">GitHub</a>
                         </div>
                     </div>
-                    <p class="feature-description">Starfin is a Jellyfin client for Roku. With Starbase installed on your server, you can play DVDs with interactive menus and browse custom collections on your TV.</p>
-                </div>
-                <div>
-                    <a class="feature" href="#/configurationpage?name=starbase-dvd-player">
-                        <img data-image="dvd-player-card.png" width="1280" height="720" alt="DVD Player">
-                    </a>
-                    <p class="feature-description">DVD Player scans DVD ISO files and VIDEO_TS folders and presents their interactive menus on the Starfin Roku client. Browse the menus and play directly from the ISO or VIDEO_TS folder. With compatible Vulkan drivers on your Jellyfin server, you can also apply shaders for effects like CRT scanlines.</p>
-                </div>
-                <div>
-                    <a class="feature" href="#/configurationpage?name=starbase-enhanced-collections">
-                        <img data-image="enhanced-collections-card.png" width="1280" height="720" alt="Enhanced Collections">
-                    </a>
-                    <p class="feature-description">Enhanced collections allow you to create rich presentations with optional headers, text, images, and custom screen layouts. For example a James Bond enhanced collection could have a custom header graphic and sections for each actor that played James Bond with accompanying informational text and a movie list per actor.</p>
-                </div>
+                </section>
+                <a class="feature" href="#/configurationpage?name=starbase-dvd-player" aria-labelledby="starbase-dvd-title">
+                    <span class="disc-icon" aria-hidden="true"></span>
+                    <div class="feature-copy">
+                        <h2 id="starbase-dvd-title">DVD Player</h2>
+                        <p>Play DVDs with their original interactive menus.</p>
+                    </div>
+                </a>
+                <a class="feature" href="#/configurationpage?name=starbase-enhanced-collections" aria-labelledby="starbase-collections-title">
+                    <svg class="posters-icon" viewBox="0 0 76 82" aria-hidden="true" focusable="false">
+                        <g fill="#25252b" stroke="#edc571" stroke-width="3">
+                            <rect x="29" y="5" width="41" height="55" rx="4" transform="rotate(7 49 32)"/>
+                            <rect x="17" y="13" width="42" height="56" rx="4" transform="rotate(3 38 41)"/>
+                            <rect x="4" y="22" width="44" height="56" rx="4"/>
+                        </g>
+                        <g fill="#f3e8cf">
+                            <circle cx="35" cy="37" r="5"/>
+                            <path d="M8 67l13-19 9 12 5-7 9 14z"/>
+                        </g>
+                    </svg>
+                    <div class="feature-copy">
+                        <h2 id="starbase-collections-title">Enhanced Collections</h2>
+                        <p>Design custom layouts for your Jellyfin collections.</p>
+                    </div>
+                </a>
             </div>
         </div>
     </div>

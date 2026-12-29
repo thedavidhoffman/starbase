@@ -62,8 +62,9 @@ function Wait-StarbaseReady([DateTimeOffset]$Started, [string]$HealthUrl, [strin
     $loaded = $false
     do {
         if (!$loaded) {
+            # An open log can have a stale directory timestamp. Check the entry's timestamp below.
             $logs = Get-ChildItem -LiteralPath $LogDirectory -Filter 'log*.log' -File |
-                Where-Object { $_.LastWriteTimeUtc -ge $Started.UtcDateTime }
+                Sort-Object Name -Descending | Select-Object -First 2
             foreach ($log in $logs) {
                 foreach ($line in (Get-Content -LiteralPath $log.FullName -Tail 2000)) {
                     if ($line -match '^\[(?<stamp>[^\]]+)\].*PluginManager: Loaded plugin: "Starbase" ' -and
