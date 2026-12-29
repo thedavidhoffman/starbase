@@ -26,7 +26,6 @@ internal static class DvdPlayerServices
         serviceCollection.AddSingleton<OperationLog>();
         serviceCollection.AddSingleton<DvdBookmarkStore>();
         serviceCollection.AddSingleton<ArtworkStore>();
-        serviceCollection.AddHostedService(s => s.GetRequiredService<ArtworkStore>());
         serviceCollection.AddHttpClient();
         serviceCollection.AddSingleton<MetadataStore>();
         serviceCollection.AddSingleton<IMetadataLookup, JellyfinMetadataLookup>();

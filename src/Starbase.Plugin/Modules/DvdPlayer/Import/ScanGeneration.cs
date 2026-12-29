@@ -73,7 +73,6 @@ internal sealed class ScanGeneration : IDisposable
     public void Publish(ImportedDiscManifest manifest, ScanSource source, Action<string> updateCatalog, CancellationToken token)
     {
         manifest.Validate(Staging, verifyFiles: true);
-        LibraryStore.AtomicJson(Path.Combine(Staging, "manifest.json"), manifest);
         token.ThrowIfCancellationRequested();
         source.Verify(); // Deliberately after all asset hashing and manifest serialization.
         Directory.CreateDirectory(Path.GetDirectoryName(Published)!);
@@ -95,6 +94,7 @@ internal sealed class ScanGenerations(LibraryStore store, ImportPaths paths, Ope
     public void Recover()
     {
         Directory.CreateDirectory(paths.Root); Directory.CreateDirectory(paths.Scratch);
+        ImportPaths.RejectReparseAncestors(paths.Scratch, paths.Scratch);
         foreach (string directory in Directory.EnumerateDirectories(paths.Scratch)) Clean(directory, paths.Scratch);
         Clean(Path.Combine(paths.Root, "staging"), paths.Root);
         foreach (var disc in store.Read().Libraries.SelectMany(l => l.Discs)) Cleanup(disc);
@@ -105,6 +105,7 @@ internal sealed class ScanGenerations(LibraryStore store, ImportPaths paths, Ope
         {
             string root = Path.Combine(paths.Root, "discs", disc.Id.ToString("N"));
             string? retained = disc.ManifestPath is null ? null : Path.GetDirectoryName(store.ResolveDataFile(disc.ManifestPath));
+            ImportPaths.RejectReparseAncestors(root, paths.Root);
             if (!Directory.Exists(root)) return;
             foreach (string directory in Directory.EnumerateDirectories(root))
                 lock (DvdGenerationPins.Gate)
@@ -115,7 +116,11 @@ internal sealed class ScanGenerations(LibraryStore store, ImportPaths paths, Ope
     }
     public void Clean(string directory, string root)
     {
-        try { ImportPaths.DeleteOwnedDirectory(directory, root); }
+        try
+        {
+            ImportPaths.RejectReparseAncestors(Path.GetDirectoryName(directory)!, root);
+            ImportPaths.DeleteOwnedDirectory(directory, root);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         { log.Write("WARN", $"Cleanup deferred for {directory}: {e.Message}"); }
     }

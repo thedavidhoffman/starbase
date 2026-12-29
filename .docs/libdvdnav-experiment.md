@@ -3,7 +3,7 @@
 ## Outcome
 
 libdvdnav 7.0.0 successfully executed all three first-screen button commands that
-our `starfin-menu-actions/4` scanner marks unsupported. This establishes a working
+the revision 4 prototype scanner marks unsupported. This establishes a working
 C# â†’ native DVD navigation path, without adding subtraction/division to our VM.
 The first screen is the English / FranÃ§ais / EspaÃ±ol language selector.
 

@@ -129,7 +129,26 @@ public sealed class LibraryScanner(LibraryStore store, ImportPaths paths, Operat
                 var saved = c.Libraries.Single(x => x.Id == library.Id);
                 var collections = DvdTitleGrouping.ReadCollectionFolders(saved);
                 collections.UnionWith(detected);
-                saved.CollectionFolders = collections.Order(ImportPaths.PathComparer).ToList();
+                saved.CollectionFolders = [..collections];
+                var known = saved.Discs.ToDictionary(d => ImportPaths.NormalizeRelativePath(d.RelativePath), ImportPaths.PathComparer);
+                foreach (var source in inventory.Sources)
+                {
+                    if (!known.TryGetValue(source.RelativePath, out var disc))
+                    {
+                        disc = new DiscRecord { Id = Guid.NewGuid(), RelativePath = source.RelativePath, DataFolder = source.DataFolder, Name = source.Name };
+                        saved.Discs.Add(disc);
+                    }
+                    var identity = DvdTitleGrouping.Identity(saved.Id, disc, collections);
+                    if (disc.MetadataId is Guid previous && previous != identity.Id)
+                    {
+                        if (!inventory.IsFullyVerified(Path.GetDirectoryName(source.RelativePath) ?? "") ||
+                            metadata?.IsMatched(previous) == true) continue;
+                        c.RetiredMetadata.TryAdd(previous, DateTimeOffset.UtcNow);
+                    }
+                    disc.MetadataId = identity.Id;
+                    disc.DiscNumber = identity.DiscNumber;
+                    disc.SideNumber = identity.SideNumber;
+                }
 
                 // Only paths covered by discovery can be confirmed missing.
                 foreach (var disc in saved.Discs.Where(disc => disc.State != "missing" && inventory.IsConfirmedMissing(disc)))

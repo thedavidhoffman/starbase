@@ -1,3 +1,4 @@
+using Starbase.Dvd;
 using Starbase.Plugin.Modules.DvdPlayer.Import;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -51,7 +52,7 @@ public sealed class ScannedDiscProvider(LibraryStore store, ILogger<ScannedDiscP
         string root = Path.GetDirectoryName(stored)!;
         string generation = Path.GetFileName(root);
         if (!Guid.TryParseExact(generation, "N", out _)) throw new InvalidDataException("Invalid import generation.");
-        var imported = ImportedDiscManifest.Read(stored);
+        var imported = store.Manifest(record);
         string id = record.Id.ToString("D"), route = $"Starbase/Dvd/Discs/{id}";
         var source = new DvdScanSource(library.Path, record.RelativePath, record.DataFolder);
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -89,7 +90,7 @@ public sealed class ScannedDiscProvider(LibraryStore store, ILogger<ScannedDiscP
         disc.AsObject().Remove("reviewedInterpretation");
         var manifest = new JsonObject
         {
-            ["schemaVersion"] = "starfin-dvd-disc/2", ["id"] = id, ["libraryId"] = library.Id.ToString("D"), ["name"] = record.Name,
+            ["schemaVersion"] = DvdSchemaVersion.DiscV1, ["id"] = id, ["libraryId"] = library.Id.ToString("D"), ["name"] = record.Name,
             ["mode"] = "native-session", ["generation"] = generation,
             ["navigationStatus"] = "session-required", ["disc"] = disc, ["assets"] = assets
         };

@@ -9,7 +9,7 @@ remain available. No prepared title mappings or title-specific rules are used.
 
 The scanner still discovers DVD structure and extracts menu assets. It no longer
 tries to simulate all possible DVD states or produce a static action graph.
-`starfin-native-session/1` is its new navigation preparation profile. A scan reuses
+`libdvdnav/1` is its new navigation preparation profile. A scan reuses
 unchanged extracted media and republishes the manifest with that profile. Existing
 complete menu assets can be used without a rescan; rescan if a session reports a
 missing/ambiguous asset.
@@ -35,8 +35,8 @@ units; gapless playback is not claimed.
 ## Discovery and authentication
 
 The catalog flow is unchanged: Libraries → library → disc manifest. Disc schema
-is now `starfin-dvd-disc/2`, mode `native-session`. Use its `session.startPath`
-and `session.schemaVersion` (`starfin-dvd-session/1`). Static `menuMap`,
+is now `starbase-dvd-disc/1`, mode `native-session`. Use its `session.startPath`
+and `session.schemaVersion` (`starbase-dvd-session/1`). Static `menuMap`,
 `initialScreen`, `defaultSelection` and old playback selection are absent.
 
 All returned paths are relative to the configured Jellyfin server base URL.

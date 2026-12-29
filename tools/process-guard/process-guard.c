@@ -64,7 +64,7 @@ int wmain(int argc, wchar_t **argv) {
         return 125;
     }
     free(line); DeleteProcThreadAttributeList(startup.lpAttributeList); free(startup.lpAttributeList);
-#ifdef STARFIN_GUARD_TEST_STARTUP
+#ifdef STARBASE_GUARD_TEST_STARTUP
     /* Test-only build can hold the protected child before its first instruction. */
     fwprintf(stderr, L"protected-child:%lu\n", child.dwProcessId); fflush(stderr);
     WaitForSingleObject(owner, INFINITE);

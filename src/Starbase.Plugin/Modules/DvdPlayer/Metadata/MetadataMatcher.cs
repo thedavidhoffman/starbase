@@ -6,7 +6,7 @@ namespace Starbase.Plugin.Modules.DvdPlayer.Metadata;
 /// <summary>Conservative title matching across movie and series search results.</summary>
 internal static class MetadataMatcher
 {
-    public const int Version = 3;
+    public const int Version = 1;
     internal sealed record Assessment(MetadataCandidate Candidate, bool Eligible, bool Plausible, string Reason, int Strength = 0);
     internal sealed record Selection(MetadataCandidate? Candidate, string Reason);
 

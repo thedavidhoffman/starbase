@@ -41,7 +41,7 @@ posters and saves the selected result for every disc sharing the metadata ID.
 
 ## Storage
 
-Under Jellyfin's `data/starfin-dvd/`:
+Paths relative to the prototype's DVD data directory:
 
 ```
 libraries.json                       # disc metadataId and discNumber references

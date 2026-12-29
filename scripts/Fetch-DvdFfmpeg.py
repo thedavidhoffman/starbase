@@ -36,7 +36,7 @@ def acquire(item):
     if not archive.exists() or sha256(archive) != item['sha256']:
         partial = archive.with_suffix(archive.suffix + '.part')
         print(f"Downloading {item['rid']} ({item['bytes'] / 1000000:.1f} MB)...", flush=True)
-        request = urllib.request.Request(item['url'], headers={'User-Agent': 'Starfin-DVD-POC'})
+        request = urllib.request.Request(item['url'], headers={'User-Agent': 'Starbase-DVD'})
         with urllib.request.urlopen(request, timeout=120) as response, partial.open('wb') as output:
             shutil.copyfileobj(response, output, 1024 * 1024)
         if partial.stat().st_size != item['bytes'] or sha256(partial) != item['sha256']:

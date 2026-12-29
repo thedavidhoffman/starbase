@@ -21,7 +21,7 @@ static class HighlightChecks
         string relative = $"discs/{disc:N}/{generation}/manifest.json";
         var (directory, png, manifest, nav) = CreateHighlightFixture(paths, relative);
         store.Update(c => c.Libraries.Add(new() { Id = library, Name = "Highlight fixture", Path = paths.Root,
-            Discs = [new() { Id = disc, Name = "Fixture", RelativePath = "fixture.iso", State = "ready", ManifestPath = relative }] }));
+            Discs = [new() { Id = disc, Name = "Fixture", RelativePath = "fixture.iso", State = "ready", ManifestPath = relative }] }), ImportFixture.Load(Path.Combine(directory, "manifest.json"), disc));
         string route = $"/jellyfin/Starbase/Dvd/Discs/{disc:D}";
         try
         {
@@ -30,6 +30,7 @@ static class HighlightChecks
             Check(anonymous.StatusCode == HttpStatusCode.Unauthorized, "PNG requires authentication");
             client.DefaultRequestHeaders.Add("X-Test-User", "highlight-check");
             var response = JsonNode.Parse(await client.GetStringAsync(route + "/Manifest"))!;
+            Check(response["schemaVersion"]!.GetValue<string>() == "starbase-dvd-disc/1", "Disc endpoint returns the Starbase launch contract");
             var sheet = response["disc"]!["menuAssets"]![0]!["highlightSheets"]![0]!;
             string imagePath = sheet["path"]!.GetValue<string>();
             Check(imagePath == $"Starbase/Dvd/Discs/{disc:D}/Assets/{generation}/sheet.png", "Sheet path uses generation asset route");
@@ -87,7 +88,7 @@ static class HighlightChecks
         File.WriteAllBytes(Path.Combine(directory, "preview.mp4"), [4, 5, 6]);
         var manifest = JsonNode.Parse("""
             {"disc":{"menuAssets":[{"id":"menu-fixture","vob":null,"image":"images/background.jpg","previewVideo":"preview.mp4",
-            "highlightSheets":[{"schemaVersion":"starfin-dvd-highlight-sheet/1","path":"images/sheet.png","width":1,"height":1,
+            "highlightSheets":[{"schemaVersion":"starbase-dvd-highlight-sheet/1","path":"images/sheet.png","width":1,"height":1,
             "sprites":[{"buttonId":1,"state":"selected","source":{"x":0,"y":0,"width":1,"height":1},"destination":{"x":20,"y":30,"width":1,"height":1}}]}]}]},
             "assets":[{"path":"images/sheet.png","bytes":68,"sha256":"fixture"},{"path":"images/background.jpg","bytes":3,"sha256":"fixture"},{"path":"preview.mp4","bytes":3,"sha256":"fixture"}]}
             """)!;

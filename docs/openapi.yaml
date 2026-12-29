@@ -2456,7 +2456,7 @@ components:
       type: "object"
       properties:
         schemaVersion:
-          const: "starfin-dvd-library-catalog/1"
+          const: "starbase-dvd-library-catalog/1"
         artworkPath:
           type: "string"
         libraries:
@@ -2597,7 +2597,7 @@ components:
       type: "object"
       properties:
         schemaVersion:
-          const: "starfin-dvd-session/1"
+          const: "starbase-dvd-session/1"
         startPath:
           type: "string"
         supportsChapterStart:
@@ -2618,7 +2618,7 @@ components:
       type: "object"
       properties:
         schemaVersion:
-          const: "starfin-dvd-disc/2"
+          const: "starbase-dvd-disc/1"
         id:
           type: "string"
           format: "uuid"
@@ -3032,7 +3032,7 @@ components:
       type: "object"
       properties:
         schemaVersion:
-          type: "string"
+          const: "starbase-dvd-structure/1"
         sourceFileName:
           type: "string"
         sourceBytes:
@@ -3161,7 +3161,7 @@ components:
       type: "object"
       required: [schemaVersion, path, width, height, sourceWidth, sourceHeight, buttonGroup, sprites]
       properties:
-        schemaVersion: {type: string, const: "starfin-dvd-highlight-sheet/1"}
+        schemaVersion: {type: string, const: "starbase-dvd-highlight-sheet/1"}
         path: {type: string, description: "Authenticated relative PNG asset URL; preserve server base path."}
         width: {type: integer, minimum: 1, maximum: 2048}
         height: {type: integer, minimum: 1, maximum: 2048}
@@ -3252,9 +3252,13 @@ components:
           type: "boolean"
         titleTimeline:
           type: "boolean"
+        titleTimelineVersion:
+          type: "integer"
+          const: 1
         transportVersion:
           type: "integer"
-      description: "canResume means saved resume, not unpausing. titleTimeline and canSeek remain false; runtime does not enable either."
+          const: 1
+      description: "canResume indicates saved resume support. Sessions advertise title timeline version 1 with seeking disabled."
     Transport:
       type: "object"
       properties:
@@ -3316,7 +3320,7 @@ components:
             - $ref: "#/components/schemas/AutomaticContinuation"
             - type: "null"
         schemaVersion:
-          const: "starfin-dvd-session/1"
+          const: "starbase-dvd-session/1"
         sessionId:
           type: "string"
           format: "uuid"

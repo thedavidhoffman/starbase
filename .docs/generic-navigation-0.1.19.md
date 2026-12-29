@@ -61,7 +61,7 @@ generic handling. Roku rendering and complete interaction flows still need testi
 ## Upgrade and client contract
 
 Install the complete 0.1.19 Windows package, restart Jellyfin, then scan the libraries.
-Navigation profile `starfin-menu-actions/4` triggers regeneration while reusing valid
+Revision 4 of the prototype navigation profile triggers regeneration while reusing valid
 unchanged images/video. Disc/library IDs persist; menu state IDs and generation URLs
 can change, so Starfin must refetch manifests after scanning.
 

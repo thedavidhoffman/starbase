@@ -16,7 +16,7 @@ The authenticated HTTP startup checks cover all six local test discs and verify
 positive target durations and preservation of client playback errors after helper
 shutdown. Run with `--library-live --startup-only` against an isolated catalog.
 
-The session contract remains `starfin-dvd-session/1`. No rescan or frontend API
+The session contract remains `starbase-dvd-session/1`. No rescan or frontend API
 change is required. Replace the full package while Jellyfin is stopped; this update
 changes both the plugin and native helper. It includes the manifest assembly
 allowlist that prevents Jellyfin from loading native DLLs as managed assemblies.

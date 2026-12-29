@@ -5,18 +5,23 @@
 <div id="StarbaseLandingPage" data-role="page" class="page type-interior pluginConfigurationPage">
     <style>
         #StarbaseLandingPage .content-primary { max-width: none; }
-        #StarbaseLandingPage .banner { position:relative; container-type:inline-size; }
+        #StarbaseLandingPage .banner { position:relative; }
         #StarbaseLandingPage .banner h1 { margin:0; }
         #StarbaseLandingPage .banner img { display: block; width: 100%; height: auto; border-radius: .75rem; }
-        #StarbaseLandingPage .banner-links { position:absolute; top:6%; left:3.5%; display:flex; gap:.5rem; }
-        #StarbaseLandingPage .banner-links a { display:inline-flex; align-items:center; justify-content:center; min-height:2.25rem; padding:0 1rem; border-radius:2rem; background:#fff; color:#14171d; font:inherit; font-weight:700; text-decoration:none; box-shadow:0 2px 6px #0008; }
-        #StarbaseLandingPage .banner-links .roku-link { background:#ffb300; }
-        #StarbaseLandingPage .banner-links a:hover { text-decoration:underline; }
-        #StarbaseLandingPage .banner-links a:focus-visible { outline:3px solid #101820; box-shadow:0 0 0 6px #fff; }
-        @container (max-width:48rem) {
-            #StarbaseLandingPage .banner-links { position:relative; top:auto; left:auto; margin:-.5rem 3.5% 0; flex-wrap:wrap; }
+        #StarbaseLandingPage .banner-links { position:absolute; top:clamp(4px, 5%, 14px); right:1.5%; }
+        #StarbaseLandingPage .badge-link { display:inline-flex; align-items:center; justify-content:center; min-height:2.25rem; padding:0 1rem; border-radius:2rem; background:#fff; color:#14171d; font:inherit; font-weight:700; text-decoration:none; box-shadow:0 2px 6px #0008; }
+        #StarbaseLandingPage .banner-links .badge-link { box-sizing:border-box; font-size:clamp(1rem, 1.35vw, 1.25rem); line-height:1.25; padding:.5em 1.2em; }
+        #StarbaseLandingPage .roku-link { background:#ffb300; }
+        #StarbaseLandingPage .badge-link:hover { text-decoration:underline; }
+        #StarbaseLandingPage .badge-link:focus-visible { outline:3px solid #101820; box-shadow:0 0 0 6px #fff; }
+        #StarbaseLandingPage .features { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:1.5rem; margin-top:1.5rem; }
+        #StarbaseLandingPage .roku-art { container-type:inline-size; }
+        #StarbaseLandingPage .card-links { position:absolute; inset:3% 3.5% 5%; display:flex; align-items:flex-end; gap:.4rem; pointer-events:none; }
+        #StarbaseLandingPage .card-links .badge-link { min-height:clamp(24px,9cqi,36px); padding:0 .7rem; font-size:clamp(.8rem,4cqi,1rem); white-space:nowrap; pointer-events:auto; }
+        @container (max-width:26rem) {
+            #StarbaseLandingPage .card-links { align-items:flex-start; }
+            #StarbaseLandingPage .card-links .roku-link { position:absolute; bottom:0; left:0; }
         }
-        #StarbaseLandingPage .features { display: grid; max-width: 76rem; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
         #StarbaseLandingPage .feature-description { font-size: 1.125rem; line-height: 1.5; margin: .75rem 0 0; }
         #StarbaseLandingPage .feature { position: relative; display: block; margin: 0; border-radius: .75rem; }
         #StarbaseLandingPage .feature img { display: block; width: 100%; height: auto; border-radius: inherit; }
@@ -26,13 +31,23 @@
     <div data-role="content">
         <div class="content-primary">
             <header class="banner">
-                <h1><img data-image="starbase-banner.png" width="1920" height="384" alt="Starbase — A plugin that brings extra features to the Starfin Roku client."></h1>
+                <h1><img data-image="starbase-banner.png" width="1920" height="300" alt="Starbase — A plugin that brings extra features to the Starfin Roku client."></h1>
                 <div class="banner-links">
-                    <a class="roku-link" href="https://channelstore.roku.com/details/872d97aa0ce8da71a95734f7df45ca30:6de06d71e5e967932ed056d6292bd1ce/starfin" target="_blank" rel="noopener noreferrer">Get it on Roku</a>
-                    <a href="https://github.com/thedavidhoffman/starfin-roku" target="_blank" rel="noopener noreferrer">Github</a>
+                    <a class="badge-link" href="https://github.com/thedavidhoffman/starbase" target="_blank" rel="noopener noreferrer">Starbase on GitHub</a>
                 </div>
             </header>
             <div class="features">
+                <div>
+                    <div class="feature roku-art">
+                        <img data-image="starfin-roku-card.png" width="1280" height="720" alt="Starfin for Roku">
+                        <div class="card-links">
+                            <a class="badge-link roku-link" href="https://channelstore.roku.com/details/872d97aa0ce8da71a95734f7df45ca30:6de06d71e5e967932ed056d6292bd1ce/starfin" target="_blank" rel="noopener noreferrer">Get Starfin on Roku</a>
+                            <a class="badge-link" href="https://starfin-tv.com/" aria-label="Starfin website" target="_blank" rel="noopener noreferrer">Website</a>
+                            <a class="badge-link" href="https://github.com/thedavidhoffman/starfin-roku" aria-label="Starfin on GitHub" target="_blank" rel="noopener noreferrer">GitHub</a>
+                        </div>
+                    </div>
+                    <p class="feature-description">Starfin is a Jellyfin client for Roku. With Starbase installed on your server, you can play DVDs with interactive menus and browse custom collections on your TV.</p>
+                </div>
                 <div>
                     <a class="feature" href="#/configurationpage?name=starbase-dvd-player">
                         <img data-image="dvd-player-card.png" width="1280" height="720" alt="DVD Player">

@@ -16,7 +16,7 @@ public sealed class ImportController(LibraryStore store, LibraryScanner scanner,
     [HttpGet("Libraries")]
     public IActionResult Libraries() => Execute(() =>
     {
-        var catalog = store.Read();
+        var catalog = store.ReadConfigurationCatalog();
         catalog.Libraries = catalog.LibrariesByName().ToList();
         var ids = catalog.Libraries.SelectMany(l => l.Discs).Where(d => d.MetadataId is not null).Select(d => d.MetadataId!.Value).Distinct();
         return JsonResponse(new { catalog, dataPath = paths.Root, scan = scanner.Status,

@@ -1,4 +1,4 @@
-param([string]$ZigPath = $env:STARFIN_ZIG)
+param([string]$ZigPath = $env:STARBASE_ZIG)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $lock = Get-Content (Join-Path $repo 'tools/zig/windows.lock.json') -Raw | ConvertFrom-Json

@@ -14,7 +14,7 @@ not change the image URL. Do not select the first atlas from a disc manifest.
 
 ```json
 {
-  "schemaVersion": "starfin-dvd-highlight-sheet/1",
+  "schemaVersion": "starbase-dvd-highlight-sheet/1",
   "path": "Starbase/Dvd/Discs/<discId>/Assets/<generation>/<assetId>-highlights-1.png",
   "width": 1024,
   "height": 128,
@@ -60,7 +60,7 @@ singular `disc.menuAssets[].highlightSheet` is retired. No new endpoint is neede
 
 ## Scanning and fallback
 
-The processing profile is now `dvd-menu-h264-30fps-gop60-no-bframes-aac128-highlights/3`.
+The processing profile is now `dvd-menu-h264-30fps-gop60-no-bframes-aac128-highlights/1`.
 Run the normal library scan after installing the updated plugin and complete native
 helper. The profile change regenerates old results, preserving disc identities and
 metadata. Sheets are hashed, published, cached, and cleaned up with their immutable

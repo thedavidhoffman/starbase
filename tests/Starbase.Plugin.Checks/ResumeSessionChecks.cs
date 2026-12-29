@@ -23,7 +23,7 @@ static class ResumeSessionChecks
         bool folder = Directory.Exists(source);
         var stamp = Starbase.Dvd.DvdSourceStamp.Read(source, folder);
         libraries.Update(c => c.Libraries.Add(new LibraryRecord { Id = library, Name = "Isolated resume", Path = Path.GetDirectoryName(source)!,
-            Discs = [new DiscRecord { Id = disc, Name = "Resume fixture", RelativePath = Path.GetFileName(source), DataFolder = folder ? "" : null, SourceFingerprint = stamp.Fingerprint, ManifestPath = relative, State = "ready", SourceBytes = stamp.Bytes, SourceModifiedUtc = stamp.ModifiedUtc }] }));
+            Discs = [new DiscRecord { Id = disc, Name = "Resume fixture", RelativePath = Path.GetFileName(source), DataFolder = folder ? "" : null, SourceFingerprint = stamp.Fingerprint, ManifestPath = relative, State = "ready", SourceBytes = stamp.Bytes, SourceModifiedUtc = stamp.ModifiedUtc }] }), ImportFixture.Load(absolute, disc));
         client.DefaultRequestHeaders.Add("X-Test-User", user.ToString("D"));
         string route = $"/jellyfin/Starbase/Dvd/Discs/{disc}/Sessions";
         var opened = new List<Guid>();

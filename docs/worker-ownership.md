@@ -54,7 +54,7 @@ Each workspace holds an exclusive `.lease-<guid>` file in its designated output
 root. Keeping the lease outside the payload permits directory renames on Windows.
 Windows uses exclusive read/write sharing with deletion allowed; Unix uses
 `FileShare.None` for .NET's exclusive advisory lock (unlinking remains allowed).
-The version 2 `.process.json` inside the workspace records the supervisor PID,
+The version 1 `.process.json` inside the workspace records the supervisor PID,
 creation time and executable path. Unknown versions and legacy output are retained,
 not adopted. A failed lease acquisition grants no cleanup authority.
 
@@ -78,7 +78,7 @@ against an actor able to modify the server's private temporary files.
 ## Build and checks
 
 Windows: run `scripts/Prepare-ProcessGuard.ps1 -IncludeTests` before a direct solution build or check run.
-Set `STARFIN_ZIG` to a Zig executable when the local development compiler is
+Set `STARBASE_ZIG` to a Zig executable when the local development compiler is
 not present. Windows packaging invokes preparation of the production supervisor
 automatically. `-IncludeTests` additionally compiles a separate, instrumented test
 supervisor that pauses after creation-time containment and before worker resume.

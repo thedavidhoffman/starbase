@@ -27,7 +27,7 @@ that an unknown alternative does not exist. A year remains useful for remakes.
 ## Retry and preservation
 
 Metadata records gain an additive `matchingVersion` field; missing values read
-as zero. The storage schema remains `starfin-dvd-metadata/1`.
+as zero. The storage schema remains `starbase-dvd-metadata/1`.
 
 On the next library scan, previously attempted unmatched records with an older
 matching version are searched again. Once attempted with version 2, unchanged

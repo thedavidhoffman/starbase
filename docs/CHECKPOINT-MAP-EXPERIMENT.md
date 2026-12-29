@@ -16,7 +16,7 @@ measurements and replay the same indexed bytes. Selection requires current playb
 identity, completed HLS publication and retained output coverage. Missing or corrupt
 telemetry never falls back to the retired timestamp arithmetic.
 
-Decoder telemetry ABI 2 records timestamps before FFmpeg repairs them. For packets
+Decoder telemetry ABI 1 records timestamps before FFmpeg repairs them. For packets
 without PTS, it preserves the exact per-packet timestamp correction and applies it
 to decoded presentation time. Parser byte spans identify additional frames within
 one PES packet when the parser's timestamp-associated position is absent. Unknown
@@ -29,7 +29,7 @@ in inspection data; `playableDurationSeconds` records the verified duration in n
 scans. Old manifests with complete structures need no rescan. Branches, malformed
 angle groups, stills and unproved exits remain unavailable.
 
-`capabilities.titleTimelineVersion: 2` advertises `mapping.type: piecewise` with
+`capabilities.titleTimelineVersion: 1` advertises `mapping.type: piecewise` with
 `ranges` containing `outputStartSeconds`, `outputEndSeconds`, `titleStartSeconds`
 and `titleEndSeconds`. Ranges join original frame timestamps to the source NAV's
 authored clock, are bounded to retained/published HLS, and never extrapolate across
@@ -126,7 +126,7 @@ Run a synthetic reset and duplicated-frame example (no DVD or FFmpeg needed):
 dotnet run --project tests/Starbase.Dvd.Native.Checks -c Release --no-build -- --checkpoint-map-experiment tests/Starbase.Dvd.Native.Checks/Fixtures/CheckpointMap/config.json
 ```
 
-Reports use create-new semantics. For repeat runs, copy the configuration to a
+The report schema is `starbase-checkpoint-map-experiment/1`. Reports use create-new semantics. For repeat runs, copy the configuration to a
 scratch directory, use absolute input paths, and choose a fresh report path.
 The checked-in fixture is deliberately synthetic, sparse telemetry; it is not
 evidence of media compatibility. Output should show four experimental selections

@@ -9,7 +9,7 @@ public sealed record LogPage(string[] Lines, string? Before, bool HasOlder);
 
 public sealed class OperationLog(ImportPaths paths, ILogger<OperationLog> logger, Func<bool>? diagnosticsEnabled = null)
 {
-    public bool PlaybackDiagnosticsEnabled => diagnosticsEnabled?.Invoke() ?? Plugin.Instance?.Configuration.EnablePlaybackDiagnostics == true;
+    public bool PlaybackDiagnosticsEnabled => diagnosticsEnabled?.Invoke() ?? Plugin.Instance?.PlaybackDiagnosticsEnabled == true;
     private readonly object _gate = new();
     private long _sequence = DateTime.UtcNow.Ticks;
     private const long Limit = 5 * 1024 * 1024;

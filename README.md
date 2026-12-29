@@ -129,13 +129,11 @@ plugins/
       ...
 ```
 
-Keep ISOs outside the plugin installation folder. Generated libraries, manifests,
-metadata and artwork are stored under Jellyfin's data directory in `starbase/dvd-player`,
-separately from the installed binaries. The plugin's **About** tab shows both its
-installation and data directories. Installations with an older `data/starfin-dvd`
-catalog start with an empty DVD library at the new location. To carry that catalog
-forward manually, stop Jellyfin before moving the old directory to
-`data/starbase/dvd-player` on a server where the destination does not yet exist.
+Keep ISOs outside the plugin installation folder. Under Jellyfin's data directory,
+Starbase stores the DVD catalog, manifests, and metadata in `starbase/starbase.db`
+and generated DVD media in `starbase/dvd-media/`. The plugin's **About** tab shows
+its installation and data directories. To rebuild a catalog from the earlier
+file-based plugin, add the source folders and run a fresh scan.
 
 ## DVD file and folder conventions
 
@@ -288,7 +286,7 @@ is needed for the first dependency restore and container/package downloads.
 
 Packaging automatically prepares the selected platform's pinned FFmpeg, DVD
 sources/libraries, Slang runtime, checkpoint decoder, and (for Windows) Zig
-0.14.1. Downloads are checked against tracked SHA-256 locks. `STARFIN_ZIG` may
+0.14.1. Downloads are checked against tracked SHA-256 locks. `STARBASE_ZIG` may
 explicitly select an installed Zig 0.14.1 instead. No ISOs or experiment outputs
 are required. `-NoRestore` is for an already restored .NET workspace only.
 

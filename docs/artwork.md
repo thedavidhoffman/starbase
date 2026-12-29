@@ -25,8 +25,7 @@ the shared default for home and library cards. A versioned source copy is recrea
 under Jellyfin's cache as needed for its image processor. It is not a custom upload.
 
 ```text
-<Jellyfin data>/starbase/dvd-player/artwork/
-  artwork.json
+<Jellyfin data>/starbase/dvd-media/artwork/
   home/<image-id>.jpg-or-png
   libraries/<library-id>/<image-id>.jpg-or-png
 ```
@@ -38,12 +37,11 @@ uploads publish a new UUID tag, even for identical bytes; reset restores the def
 tag. Failed validation/publication leaves the previous reference unchanged. Files
 are copied completely before their references are atomically published under the
 store lock. Library artwork remains keyed by library ID.
-Artwork settings are atomically replaced after the file is ready. Library images
-are keyed by library ID; renaming preserves artwork, and ISO scans do not alter it.
+SQLite stores the home reference under `dvd.home_artwork_path` in `settings` and each library reference in `dvd_libraries`.
 Replacement/reset retires the previous file with a one-hour grace period.
 Saving library removal queues background deletion of that library's generated artwork without the grace
 period; canceled folder edits have no effect. Failed deletions are persisted and
-retried at startup/every five minutes. Unreferenced generated uploads from interrupted
+retried by the cleanup worker after five minutes. Pending work survives restarts. Unreferenced generated uploads from interrupted
 writes are also collected. Home artwork and unrelated files are not deleted by
 library removal.
 

@@ -19,10 +19,10 @@ previously prepared results.
 
 ## Persistence and processing
 
-Data lives in `IApplicationPaths.DataPath/starfin-dvd`, not the plugin installation directory:
+The prototype stored these files relative to its DVD data directory:
 
 ```text
-starfin-dvd/
+./
     libraries.json
     logs/
         log.txt
@@ -38,7 +38,7 @@ starfin-dvd/
 
 Temporary extracted VOB cells use `IApplicationPaths.TempDirectory/starbase-dvd-import/<generation-id>` and are removed after conversion. The generation layer lets the plugin finish a disc before atomically switching its catalog entry to the new manifest. A failure or cancellation retains the previous manifest/assets. Old generations are removed after successful publication. Startup cleans abandoned staging/temp generations and records interrupted discs for retry; scans do not resume automatically.
 
-`libraries.json` is versioned `starfin-dvd-libraries/1`. It records stable library/disc GUIDs, source locations, source size/modification time, processing profile, IFO fingerprint, state/error, completion time and relative manifest path. GUIDs survive rescans; disc identity is retained for the same relative ISO path in the same library. Renaming/moving an ISO is currently treated as a new entry, with the old entry marked missing. The IFO hash is structural evidence, not a full-file checksum or a cross-library deduplication key.
+`libraries.json` is versioned `starbase-dvd-libraries/1`. It records stable library/disc GUIDs, source locations, source size/modification time, processing profile, IFO fingerprint, state/error, completion time and relative manifest path. GUIDs survive rescans; disc identity is retained for the same relative ISO path in the same library. Renaming/moving an ISO is currently treated as a new entry, with the old entry marked missing. The IFO hash is structural evidence, not a full-file checksum or a cross-library deduplication key.
 
 Library saves are blocked during a scan. Duplicate/overlapping roots are rejected to avoid ambiguous membership. Removing a library disables it without deleting assets/history; re-adding the same path restores its ID. Changing an existing library root retains its ID and marks its entries unverified until rescanning. Missing/offline paths can be saved. Linked directories and files are skipped to avoid cycles and traversing outside the chosen tree.
 
@@ -46,7 +46,7 @@ Only one scan runs at a time and ISOs are processed sequentially. One bad ISO do
 
 The shared C# scanner reads UDF, IFO structures and NAV packets. It extracts interactive or sufficiently long menu cells, keeps still-menu images, and generates full-cell H.264/AAC MP4s using bundled FFmpeg. The import profile is `dvd-menu-h264-30fps-gop60-no-bframes-aac128/1`: 30 fps, fixed 60-frame closed GOP, no B-frames, AAC 128 kbps when audio exists, and MP4 fast-start metadata. Silent sources remain silent. One prepared MP4 per moving cell supports eventual direct fallback and HLS stream copying; two copies are unnecessary for new imports.
 
-The import manifest is `starfin-dvd-import/1`, containing IDs, generated time/profile, raw `disc` structure and an asset inventory with relative paths, sizes and SHA-256 hashes. It includes generated navigation, its processing profile and coverage report. The stored `playbackAvailable: false` is replaced with current availability by the client API projection. Asset conversion failures prevent publication of that generation; details are logged. Individual conversions have a 30-minute timeout and cooperative cancellation kills FFmpeg and drains its bounded diagnostic output.
+Version 1 of the prototype import manifest contains IDs, generated time/profile, raw `disc` structure and an asset inventory with relative paths, sizes and SHA-256 hashes. It includes generated navigation, its processing profile and coverage report. The stored `playbackAvailable: false` is replaced with current availability by the client API projection. Asset conversion failures prevent publication of that generation; details are logged. Individual conversions have a 30-minute timeout and cooperative cancellation kills FFmpeg and drains its bounded diagnostic output.
 
 ## Administrator API
 

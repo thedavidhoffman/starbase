@@ -7,7 +7,7 @@ of the saved menu button after each return. It requires working Vulkan.
 1. Create a fresh artifact directory and generate a ten-second NTSC DVD MPEG
    named `input.mpg` using the bundled FFmpeg (`testsrc2=size=720x480:rate=30000/1001`,
    a 48 kHz sine audio source, `-t 10 -target ntsc-dvd`).
-2. Run `tests/filter-menu-fixture.sh` in `starfin-dvd-linux-builder:alpha01`, with
+2. Run `tests/filter-menu-fixture.sh` in `starbase-dvd-linux-builder:1`, with
    that directory mounted at `/out` and the repository mounted read-only at `/repo`.
    This authors `test.iso` with a real interactive Play button.
 3. Build `tests/Starbase.Dvd.Native.Checks` in Release. Its output must contain the

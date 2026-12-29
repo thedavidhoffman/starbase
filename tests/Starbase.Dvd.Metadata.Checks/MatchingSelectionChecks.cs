@@ -14,7 +14,7 @@ static class MatchingSelectionChecks
         private (DiscRecord Disc, DvdMetadata Metadata) wrongYear;
         public async Task Run()
         {
-            libraries.Update(c => c.Libraries.Add(new() { Id = library, Name = "Matching v3 fixtures", Path = Path.GetFullPath("artifacts/matching-fixtures") }));
+            libraries.Update(c => c.Libraries.Add(new() { Id = library, Name = "Matching fixtures", Path = Path.GetFullPath("artifacts/matching-fixtures") }));
             try
             {
                 await EquivalentProvidersPreferTmdbWithoutMergingUnprovenIds();
@@ -125,16 +125,16 @@ static class MatchingSelectionChecks
         private async Task MatchingVersionRetriesOnlyUnresolvedTitles()
         {
             // An old unresolved match retries without touching a disc's assets.
-            var old = wrongYear.Metadata; old.MatchingVersion = 2; metadata.Save(old);
+            var old = wrongYear.Metadata; old.MatchingVersion = 0; metadata.Save(old);
             lookup.Result = new([Tmdb("The Time Machine", 1960)], []);
             int before = lookup.Calls;
             await service.EnsureAsync(library, wrongYear.Disc.Id, default);
             var retried = metadata.Read(old.Id)!;
-            check(lookup.Calls == before + 1 && retried.Status == "matched" && retried.MatchingVersion == 3,
-                "Version 2 unresolved metadata retries under version 3");
+            check(lookup.Calls == before + 1 && retried.Status == "matched" && retried.MatchingVersion == 1,
+                "Unversioned unresolved metadata retries under version 1");
             foreach (string source in new[] { "automatic", "manual" })
             {
-                retried.MatchSource = source; retried.MatchingVersion = 2; metadata.Save(retried);
+                retried.MatchSource = source; retried.MatchingVersion = 0; metadata.Save(retried);
                 before = lookup.Calls;
                 lookup.Result = new([Tmdb("Wrong Replacement", 2000)], []);
                 await service.EnsureAsync(library, wrongYear.Disc.Id, default);

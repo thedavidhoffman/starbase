@@ -74,12 +74,12 @@ public sealed record HighlightSprite(int ButtonId, string State, HighlightRect S
 public sealed record MenuHighlightSheet(string Path, int Width, int Height, int SourceWidth, int SourceHeight,
     int Pgc, int Cell, int SubpictureStream, string Palette, string NavigationKey, List<HighlightSprite> Sprites)
 {
-    public string SchemaVersion => "starfin-dvd-highlight-sheet/1";
+    public string SchemaVersion => DvdSchemaVersion.HighlightSheetV1;
     public int ButtonGroup => 1;
 }
 public sealed class DiscManifest
 {
-    public string SchemaVersion { get; init; } = "0.1-experimental";
+    public string SchemaVersion { get; init; } = "starbase-dvd-structure/1";
     public required string SourceFileName { get; init; }
     public long SourceBytes { get; init; }
     public DateTime SourceModifiedUtc { get; init; }

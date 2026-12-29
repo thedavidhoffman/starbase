@@ -10,7 +10,7 @@ import zipfile
 root = Path('/repo')
 stage = Path('/out/package')
 lib = ctypes.CDLL(str(stage / 'dvdnav/libdvdnav.so.4'))
-assert lib.starfin_checkpoint_version() == 1
+assert lib.starbase_checkpoint_version() == 1
 subprocess.run(['python3', str(root / 'scripts/Write-PackageMetadata.py'), str(stage)], check=True)
 build = dict(checkpointAbi=1, libdvdnav='7.0.0', runtime='linux-x64',
     extensionSha256=hashlib.sha256((root / 'tools/dvdnav/checkpoint.c').read_bytes()).hexdigest(),
@@ -18,7 +18,7 @@ build = dict(checkpointAbi=1, libdvdnav='7.0.0', runtime='linux-x64',
 (Path('/out') / 'checkpoint-build.json').write_text(json.dumps(build, indent=2) + '\n')
 for name in ['Starbase.Dvd.NativeHost', '../ffmpeg/ffmpeg', '../ffmpeg/ffmpeg.bin', 'slangfx/slangfx', 'slangfx/slangfx.bin', 'decoder/ffmpeg', 'decoder/dvd-media-bridge']:
     (stage / 'dvdnav' / name).chmod(0o755)
-release_label = os.environ.get('STARFIN_RELEASE_LABEL', 'beta.0.1')
+release_label = os.environ.get('STARBASE_RELEASE_LABEL', 'beta.0.1')
 if not re.fullmatch(r'[a-z]+\.[0-9]+(?:\.[0-9]+)*', release_label):
     raise ValueError('Invalid package release label')
 archive = Path('/out') / f'Starbase.Plugin-linux-x64.{release_label}.zip'

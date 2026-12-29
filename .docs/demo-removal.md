@@ -11,7 +11,7 @@ Older source is in Git history. Ignored local assets and original ISOs were not 
 ## Upgrade and Starfin handoff
 
 Install the complete Windows ZIP while Jellyfin is stopped, restart, and scan each
-saved library. Navigation profile `starfin-menu-actions/3` rebuilds older manifests
+saved library. Revision 3 of the prototype navigation profile rebuilds older manifests
 using the generic interpreter while reusing unchanged, valid media. Disc IDs and
 library definitions persist. The installed server and its data were not modified
 by development checks.

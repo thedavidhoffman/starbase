@@ -42,7 +42,7 @@ sealed partial class DvdEngine
                 var callbacks = new Native.LogCallbacks { Log = Marshal.GetFunctionPointerForDelegate(logger) };
                 if (Native.dvdnav_open2(out replacement, 0, ref callbacks, iso) != 1)
                     throw new IOException("Playback checkpoint reader could not be opened.");
-                if (Native.starfin_checkpoint_restore(replacement, bundle.Native, bundle.Native.Length) != 1)
+                if (Native.starbase_checkpoint_restore(replacement, bundle.Native, bundle.Native.Length) != 1)
                     throw new IOException("Playback checkpoint cannot be restored.");
                 Native.dvdnav_set_readahead_flag(replacement, 0);
                 if (savedMenu is { } expectedMenu)
@@ -51,7 +51,7 @@ sealed partial class DvdEngine
                         throw new IOException("Playback checkpoint contains no saved menu.");
                     if (Native.dvdnav_open2(out replacementMenu, 0, ref callbacks, iso) != 1)
                         throw new IOException("Menu checkpoint reader could not be opened.");
-                    if (Native.starfin_checkpoint_restore(replacementMenu, menu, menu.Length) != 1)
+                    if (Native.starbase_checkpoint_restore(replacementMenu, menu, menu.Length) != 1)
                         throw new IOException("Serialized menu checkpoint was rejected by the native reader.");
                     if (menuCheckpoint == 0 || Native.dvdnav_get_current_highlight(menuCheckpoint, out int selected) != 1)
                         throw new IOException("Menu checkpoint selection cannot be restored.");

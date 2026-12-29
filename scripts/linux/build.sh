@@ -18,7 +18,7 @@ entry=json.loads((root/'tools/ffmpeg/linux-x64/provenance.json').read_text())
 assert hashlib.sha256((root/'tools/ffmpeg/linux-x64/ffmpeg').read_bytes()).hexdigest()==entry['executableSha256']
 decoder=root/'tools/decoder/linux-x64'
 record=json.loads((decoder/'build.json').read_text())
-assert record['telemetryAbi']==2 and hashlib.sha256((decoder/'ffmpeg').read_bytes()).hexdigest()==record['executableSha256']
+assert record['telemetryAbi']==1 and hashlib.sha256((decoder/'ffmpeg').read_bytes()).hexdigest()==record['executableSha256']
 assert record['bridgeAbi']==1 and hashlib.sha256((decoder/'dvd-media-bridge').read_bytes()).hexdigest()==record['bridgeSha256']
 PY
 for archive in /repo/tools/.generated/dependencies/dvdnav/sources/*.tar.gz; do tar -xf "$archive" -C /work/native; done

@@ -21,7 +21,7 @@ static class HardeningChecks
         CatalogSnapshotsAndProjectionCache(paths, root, disc, Check);
         await MetadataLocksSerializeOnlyTheSameLibrary(Check);
         var artwork = ArtworkRetirementHonorsGracePeriod(paths, Check);
-        await RepublishedArtworkSurvivesConcurrentPruning(artwork.Metadata, artwork.Value, artwork.Posters, Check);
+        await RepublishedArtworkSurvivesConcurrentPruning(paths, artwork.Metadata, artwork.Value, artwork.Posters, Check);
         MediaCleanupPreservesActivePlayback(root, Check);
         ReaderDiscoveryRetainsWarmCacheUntilRefreshCompletes(services, root, Check);
         FailedSessionsReleaseCapacityAndCannotExtendRetention(services, disc, Check);
@@ -37,7 +37,7 @@ static class HardeningChecks
         Directory.CreateDirectory(Path.GetDirectoryName(absolute)!);
         ImportFixture.Write(absolute, """{"disc":{"menuAssets":[],"sourceBytes":0},"assets":[]}""");
         store.Update(c => c.Libraries.Add(new() { Id = library, Name = "Test", Path = root,
-            Discs = [new() { Id = disc, Name = "Disc", RelativePath = "disc.iso", State = "ready", ManifestPath = manifest }] }));
+            Discs = [new() { Id = disc, Name = "Disc", RelativePath = "disc.iso", State = "ready", ManifestPath = manifest }] }), ImportFixture.Load(absolute, disc));
         var detached = store.Read(); detached.Libraries[0].Discs[0].Name = "Changed";
         Check(store.FindDisc(disc)!.Value.Disc.Name == "Disc", "Catalog snapshots must be detached");
         var found = store.FindDisc(disc)!.Value; found.Disc.State = "missing";
@@ -49,7 +49,9 @@ static class HardeningChecks
         Check(provider.Find(disc.ToString())?.Name == "Renamed", "Catalog writes invalidate cached projections");
         var external = store.Read(); external.Libraries[0].Discs[0].State = "missing";
         LibraryStore.AtomicJson(Path.Combine(root, "libraries.json"), external);
-        Check(!provider.IsAvailable(disc.ToString()) && provider.Find(disc.ToString()) is null, "External catalog changes withdraw missing discs");
+        Check(provider.IsAvailable(disc.ToString()), "Legacy JSON cannot change the SQLite catalog");
+        store.Update(c => c.Libraries[0].Discs[0].State = "missing");
+        Check(provider.Find(disc.ToString()) is null, "Missing discs are withdrawn");
     }
 
     private static async Task MetadataLocksSerializeOnlyTheSameLibrary(Action<bool, string> Check)
@@ -81,6 +83,7 @@ static class HardeningChecks
             File.WriteAllText(Path.Combine(posters, name), "fixture");
         foreach (string name in new[] { "poster-current.jpg", "poster-old.jpg", "unrelated.txt" })
             File.SetLastWriteTimeUtc(Path.Combine(posters, name), DateTime.UtcNow.AddHours(-2));
+        new LibraryStore(paths).Update(c => c.Libraries[0].Discs.Add(new() { Id = Guid.NewGuid(), MetadataId = value.Id }));
         metadata.Save(value);
         Check(File.Exists(Path.Combine(posters, "poster-old.jpg")), "Old files receive a full grace period when first retired");
         value.PosterFile = "poster-old.jpg"; metadata.Save(value);
@@ -93,14 +96,15 @@ static class HardeningChecks
         return (metadata, value, posters);
     }
 
-    private static async Task RepublishedArtworkSurvivesConcurrentPruning(MetadataStore metadata, DvdMetadata value, string posters, Action<bool, string> Check)
+    private static async Task RepublishedArtworkSurvivesConcurrentPruning(ImportPaths paths, MetadataStore metadata, DvdMetadata value, string posters, Action<bool, string> Check)
     {
         // Reuse a hash-identical image whose retirement already expired. Block a
         // queued prune at the actual store gate while publication revives it.
         string reused = Path.Combine(posters, "poster-reused.jpg"), temporary = Path.Combine(posters, "pending.fixture");
         File.WriteAllText(reused, "same bytes"); File.WriteAllText(temporary, "same bytes");
         value.RetiredArtwork["poster-reused.jpg"] = DateTimeOffset.UtcNow.AddHours(-2);
-        LibraryStore.AtomicJson(Path.Combine(posters, "metadata.json"), value);
+        using var db = paths.Database.Open();
+        db.Run("UPDATE dvd_titles SET metadata=$p1 WHERE title_id=$p0", null, value.Id, System.Text.Json.JsonSerializer.Serialize(value, LibraryStore.Json));
         object metadataGate = typeof(MetadataStore).GetField("gate", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(metadata)!;
         Task prune;
         using (var entered = new ManualResetEventSlim())
@@ -119,11 +123,13 @@ static class HardeningChecks
         metadata.PublishArtwork(value, temporary, "poster-reused.jpg", "Poster", "image/jpeg", "fixture");
         Check(File.Exists(reused), "Publication recreates image when pruning won first");
         File.WriteAllText(temporary, "new bytes");
-        using (var locked = new FileStream(Path.Combine(posters, "metadata.json"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        db.Run("CREATE TRIGGER fail_metadata BEFORE UPDATE ON dvd_titles BEGIN SELECT RAISE(ABORT,'test failure'); END");
+        try
         {
             try { metadata.PublishArtwork(value, temporary, "poster-failed.jpg", "Poster", "image/jpeg", "fixture"); throw new Exception("Publication unexpectedly succeeded"); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Check(true, "Locked metadata prevents artwork publication"); }
+            catch (Microsoft.Data.Sqlite.SqliteException) { Check(true, "Metadata write failure prevents artwork publication"); }
         }
+        finally { db.Run("DROP TRIGGER fail_metadata"); }
         Check(value.PosterFile == "poster-reused.jpg" && metadata.Read(value.Id)!.PosterFile == "poster-reused.jpg", "Failed publication preserves saved and caller references");
     }
 

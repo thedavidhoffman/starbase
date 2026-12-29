@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 . (Join-Path $repo 'scripts/DependencyDownloads.ps1')
-$root = Join-Path ([IO.Path]::GetTempPath()) ('starfin-dependency-check-' + [Guid]::NewGuid().ToString('N'))
+$root = Join-Path ([IO.Path]::GetTempPath()) ('starbase-dependency-check-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $root | Out-Null
 try {
     $source = Join-Path $root 'source.bin'
@@ -33,7 +33,7 @@ try {
     Write-Output 'PASS dependency acquisition: missing, cached, corrupt cache, corrupt download, concurrent restore'
 } finally {
     $resolved = (Resolve-Path -LiteralPath $root).ProviderPath
-    if ((Split-Path $resolved -Parent) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and (Split-Path $resolved -Leaf) -like 'starfin-dependency-check-*') {
+    if ((Split-Path $resolved -Parent) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and (Split-Path $resolved -Leaf) -like 'starbase-dependency-check-*') {
         Remove-Item -LiteralPath $resolved -Recurse -Force
     }
 }

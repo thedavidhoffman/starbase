@@ -212,7 +212,7 @@ static class ProcessOwnershipChecks
         int[] workers = [];
         try
         {
-            File.WriteAllText(Path.Combine(directory, ".process.json"), JsonSerializer.Serialize(new { Version = 2, Supervisor = OwnedProcess.Identify(guard) }));
+            File.WriteAllText(Path.Combine(directory, ".process.json"), JsonSerializer.Serialize(new { Version = 1, Supervisor = OwnedProcess.Identify(guard) }));
             workspace.Dispose();
             WritePid(directory, "guard.pid", guard.Id);
             await Wait(() => WorkersReady(directory));
@@ -241,7 +241,7 @@ static class ProcessOwnershipChecks
             string Folder() { string d = Path.Combine(root, Guid.NewGuid().ToString("N")); Directory.CreateDirectory(d); return d; }
             string reused = Folder(), wrong = Folder(), legacy = Folder(), malformed = Folder();
             void Marker(string d, long ticks) => File.WriteAllText(Path.Combine(d, ".process.json"), JsonSerializer.Serialize(new
-            { Version = 2, Supervisor = new { Pid = self.Id, StartedUtcTicks = ticks, Executable = OwnedProcess.GuardPath } }));
+            { Version = 1, Supervisor = new { Pid = self.Id, StartedUtcTicks = ticks, Executable = OwnedProcess.GuardPath } }));
             Marker(reused, self.StartTime.ToUniversalTime().Ticks - 1);
             Marker(wrong, self.StartTime.ToUniversalTime().Ticks);
             File.WriteAllText(Path.Combine(malformed, ".process.json"), "broken");

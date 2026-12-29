@@ -4,25 +4,21 @@
 <body>
 <div id="StarbaseDvdPlayerPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
     <style>
-        #StarbaseDvdPlayerPage .module-banner { position:relative; }
         #StarbaseDvdPlayerPage .module-banner h1 { margin:0; }
         #StarbaseDvdPlayerPage .module-banner img { display: block; width: 100%; height: auto; border-radius: .75rem; }
         #StarbaseDvdPlayerPage .sf-beta-notice strong { display:inline-block; padding:.2em .75em; border-radius:1em; color:#14171d; background:#ffb300; }
         @media (min-width:768px) {
             #StarbaseDvdPlayerPage .sf-beta-notice { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
         }
-        #StarbaseDvdPlayerPage .sf-project-link { position:absolute; top:clamp(4px, 1vw, 14px); right:clamp(4px, 1vw, 14px); display:inline-flex; align-items:center; min-height:2rem; padding:0 .8rem; border-radius:2rem; background:#fff; color:#14171d; font-weight:700; text-decoration:none; box-shadow:0 2px 6px #0008; }
-        #StarbaseDvdPlayerPage .sf-project-link:hover { text-decoration:underline; }
-        #StarbaseDvdPlayerPage .sf-project-link:focus-visible { outline:3px solid #101820; box-shadow:0 0 0 6px #fff; }
-        #StarbaseDvdPlayerPage .starfin-tabs { display:flex; gap:.5em; overflow-x:auto; border-bottom:1px solid rgba(128,128,128,.4); margin:1.5em 0; }
-        #StarbaseDvdPlayerPage .starfin-tab { background:transparent; color:inherit; border:0; border-bottom:3px solid transparent; padding:1em; font:inherit; cursor:pointer; white-space:nowrap; }
-        #StarbaseDvdPlayerPage .starfin-tab[aria-selected="true"] { border-bottom-color:#00a4dc; color:#00a4dc; font-weight:bold; }
-        #StarbaseDvdPlayerPage .starfin-tab:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+        #StarbaseDvdPlayerPage .starbase-tabs { display:flex; gap:.5em; overflow-x:auto; border-bottom:1px solid rgba(128,128,128,.4); margin:1.5em 0; }
+        #StarbaseDvdPlayerPage .starbase-tab { background:transparent; color:inherit; border:0; border-bottom:3px solid transparent; padding:1em; font:inherit; cursor:pointer; white-space:nowrap; }
+        #StarbaseDvdPlayerPage .starbase-tab[aria-selected="true"] { border-bottom-color:#00a4dc; color:#00a4dc; font-weight:bold; }
+        #StarbaseDvdPlayerPage .starbase-tab:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
         #StarbaseDvdPlayerPage [role="tabpanel"][hidden] { display:none; }
-        #StarbaseDvdPlayerPage .starfin-identify { width:min(46em,85vw); max-height:85vh; overflow:auto; background:#202020; color:#eee; border:1px solid #666; border-radius:.5em; padding:1.5em; }
-        #StarbaseDvdPlayerPage .starfin-identify::backdrop { background:rgba(0,0,0,.65); }
-        #StarbaseDvdPlayerPage .starfin-match { display:flex; gap:1em; padding:1em 0; border-top:1px solid #666; }
-        #StarbaseDvdPlayerPage .starfin-match img { width:90px; height:135px; object-fit:contain; }
+        #StarbaseDvdPlayerPage .starbase-identify { width:min(46em,85vw); max-height:85vh; overflow:auto; background:#202020; color:#eee; border:1px solid #666; border-radius:.5em; padding:1.5em; }
+        #StarbaseDvdPlayerPage .starbase-identify::backdrop { background:rgba(0,0,0,.65); }
+        #StarbaseDvdPlayerPage .starbase-match { display:flex; gap:1em; padding:1em 0; border-top:1px solid #666; }
+        #StarbaseDvdPlayerPage .starbase-match img { width:90px; height:135px; object-fit:contain; }
         #StarbaseDvdPlayerPage [hidden] { display:none !important; }
         #StarbaseDvdPlayerPage .content-primary { max-width:none; }
         #StarbaseDvdPlayerPage .sf-muted { opacity:.7; font-size:.9em; }
@@ -96,9 +92,9 @@
         #StarbaseDvdPlayerPage .sf-about-fields { display:grid; grid-template-columns:240px minmax(0,1fr); gap:18px 32px; margin:28px 0; }
         #StarbaseDvdPlayerPage .sf-about-fields dt { opacity:.7; }
         #StarbaseDvdPlayerPage .sf-about-fields dd { margin:0; min-width:0; overflow-wrap:anywhere; user-select:text; }
-        #StarbaseDvdPlayerPage #starfinAboutPanel a, #StarbaseDvdPlayerPage .sf-about-licenses summary { color:#00a4dc; }
+        #StarbaseDvdPlayerPage #starbaseAboutPanel a, #StarbaseDvdPlayerPage .sf-about-licenses summary { color:#00a4dc; }
         #StarbaseDvdPlayerPage .sf-about-software { border-top:1px solid #ffffff30; padding-top:20px; margin-top:36px; }
-        #StarbaseDvdPlayerPage #starfinComponents { width:760px; max-width:100%; }
+        #StarbaseDvdPlayerPage #starbaseComponents { width:760px; max-width:100%; }
         #StarbaseDvdPlayerPage .sf-about-component { display:grid; grid-template-columns:140px minmax(0,300px) minmax(0,1fr); gap:12px 24px; padding:14px 0; border-bottom:1px solid #ffffff20; }
         #StarbaseDvdPlayerPage .sf-about-component > * { min-width:0; overflow-wrap:anywhere; }
         #StarbaseDvdPlayerPage .sf-about-component span:last-child { opacity:.7; }
@@ -134,8 +130,8 @@
         #StarbaseDvdPlayerPage .sf-artwork-card h3 { margin:.7em 0; overflow-wrap:anywhere; }
         #StarbaseDvdPlayerPage .sf-artwork-actions { display:flex; gap:.6em; align-items:center; flex-wrap:wrap; }
         #StarbaseDvdPlayerPage .sf-artwork-reset { background:none; border:0; color:inherit; text-decoration:underline; cursor:pointer; padding:.7em 0; }
-        #StarbaseDvdPlayerPage #starfinArtworkPanel > p { color:#aaa; }
-        #StarbaseDvdPlayerPage #starfinArtworkLibrarySection > hr { border:0; border-top:1px solid #444; margin:2em 0; }
+        #StarbaseDvdPlayerPage #starbaseArtworkPanel > p { color:#aaa; }
+        #StarbaseDvdPlayerPage #starbaseArtworkLibrarySection > hr { border:0; border-top:1px solid #444; margin:2em 0; }
         @media(max-width:600px) { #StarbaseDvdPlayerPage .sf-artwork-home { display:block; } #StarbaseDvdPlayerPage .sf-artwork-home .sf-artwork-preview { width:100%; max-width:400px; } }
     </style>
     <div data-role="content">
@@ -145,18 +141,17 @@
                     <source media="(min-width: 768px)" data-image="dvd-player-banner-beta.png" width="1534" height="192">
                     <img data-image="dvd-player-banner-tall.png" width="1920" height="384" alt="Starbase — DVD Player">
                 </picture></h1>
-                <a class="sf-project-link" href="#/configurationpage?name=starbase">Starbase home</a>
             </header>
             <p class="sf-beta-notice"><strong>In Beta</strong> Compatibility varies by disc</p>
-            <p id="starfinDvdMessage" role="status" aria-live="polite"></p>
-            <div class="starfin-tabs" role="tablist" aria-label="DVD configuration">
-                <button type="button" id="starfinLibrariesTab" class="starfin-tab" role="tab" aria-selected="true" aria-controls="starfinLibrariesPanel">Libraries</button>
-                <button type="button" id="starfinArtworkTab" class="starfin-tab" role="tab" aria-selected="false" aria-controls="starfinArtworkPanel" tabindex="-1">Artwork</button>
-                <button type="button" id="starfinSessionsTab" class="starfin-tab" role="tab" aria-selected="false" aria-controls="starfinSessionsPanel" tabindex="-1">Sessions</button>
-                <button type="button" id="starfinLogsTab" class="starfin-tab" role="tab" aria-selected="false" aria-controls="starfinLogsPanel" tabindex="-1">Logs</button>
-                <button type="button" id="starfinAboutTab" class="starfin-tab" role="tab" aria-selected="false" aria-controls="starfinAboutPanel" tabindex="-1">About</button>
+            <p id="starbaseDvdMessage" role="status" aria-live="polite"></p>
+            <div class="starbase-tabs" role="tablist" aria-label="DVD configuration">
+                <button type="button" id="starbaseLibrariesTab" class="starbase-tab" role="tab" aria-selected="true" aria-controls="starbaseLibrariesPanel">Libraries</button>
+                <button type="button" id="starbaseArtworkTab" class="starbase-tab" role="tab" aria-selected="false" aria-controls="starbaseArtworkPanel" tabindex="-1">Artwork</button>
+                <button type="button" id="starbaseSessionsTab" class="starbase-tab" role="tab" aria-selected="false" aria-controls="starbaseSessionsPanel" tabindex="-1">Sessions</button>
+                <button type="button" id="starbaseLogsTab" class="starbase-tab" role="tab" aria-selected="false" aria-controls="starbaseLogsPanel" tabindex="-1">Logs</button>
+                <button type="button" id="starbaseAboutTab" class="starbase-tab" role="tab" aria-selected="false" aria-controls="starbaseAboutPanel" tabindex="-1">About</button>
             </div>
-            <section id="starfinLibrariesPanel" role="tabpanel" aria-labelledby="starfinLibrariesTab">
+            <section id="starbaseLibrariesPanel" role="tabpanel" aria-labelledby="starbaseLibrariesTab">
                 <p id="libraryMessage" role="status" aria-live="polite"></p>
                 <button is="emby-button" type="button" id="libraryRetry" class="raised" hidden>Retry</button>
                 <div id="libraryScanPanel" class="sf-scan" hidden>
@@ -188,7 +183,7 @@
                     </section>
                 </div>
             </section>
-            <dialog id="titleDialog" class="starfin-identify" aria-labelledby="titleDialogHeading">
+            <dialog id="titleDialog" class="starbase-identify" aria-labelledby="titleDialogHeading">
                 <div class="sf-title-header">
                     <button type="button" id="titleDialogClose" class="sf-icon-button" aria-label="Close title details" title="Close" autofocus>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
@@ -196,7 +191,7 @@
                 </div>
                 <div id="libraryInspector"></div>
             </dialog>
-            <dialog id="libraryFoldersDialog" class="starfin-identify" aria-labelledby="libraryFoldersHeading">
+            <dialog id="libraryFoldersDialog" class="starbase-identify" aria-labelledby="libraryFoldersHeading">
                 <div class="sf-folder-header">
                     <h2 id="libraryFoldersHeading">Manage DVD libraries</h2>
                     <button type="button" id="libraryFoldersDismiss" class="sf-icon-button" aria-label="Close library manager" title="Close">
@@ -213,35 +208,35 @@
                     <button is="emby-button" type="button" id="librarySave" class="raised button-submit" disabled>Save changes</button>
                 </div>
             </dialog>
-            <section id="starfinSessionsPanel" role="tabpanel" aria-labelledby="starfinSessionsTab" hidden>
+            <section id="starbaseSessionsPanel" role="tabpanel" aria-labelledby="starbaseSessionsTab" hidden>
                 <h2>Active DVD Sessions</h2>
                 <p>DVD sessions refresh every five seconds while this tab is visible. Playback state reflects client reports; network buffering may not be reported. Disconnected clients remain listed until their sessions expire.</p>
-                <p id="starfinSessionsStatus" role="status" aria-live="polite">Loading sessions…</p>
-                <p id="starfinSessionsEmpty" hidden>No active DVD sessions.</p>
+                <p id="starbaseSessionsStatus" role="status" aria-live="polite">Loading sessions…</p>
+                <p id="starbaseSessionsEmpty" hidden>No active DVD sessions.</p>
                 <div style="overflow-x:auto">
-                    <table id="starfinSessionsTable" hidden style="width:100%;border-collapse:collapse;text-align:left">
+                    <table id="starbaseSessionsTable" hidden style="width:100%;border-collapse:collapse;text-align:left">
                         <thead><tr><th scope="col">Client</th><th scope="col">User</th><th scope="col">Disc / title</th><th scope="col">State</th><th scope="col">Filter</th><th scope="col">Last activity</th></tr></thead>
                         <tbody></tbody>
                     </table>
                 </div>
             </section>
-            <section id="starfinArtworkPanel" role="tabpanel" aria-labelledby="starfinArtworkTab" hidden>
+            <section id="starbaseArtworkPanel" role="tabpanel" aria-labelledby="starbaseArtworkTab" hidden>
                 <h2>Artwork</h2>
                 <p>Choose the images shown in Starfin. Default artwork is used until you add your own.</p>
                 <p>JPEG or PNG, up to 10 MB. Landscape 16:9 images work best.</p>
-                <p id="starfinArtworkStatus" role="status" aria-live="polite"></p>
+                <p id="starbaseArtworkStatus" role="status" aria-live="polite"></p>
                 <h3>Starfin home card</h3>
                 <p>Shown in the media row on the Starfin home screen.</p>
-                <div id="starfinArtworkHome"></div>
-                <section id="starfinArtworkLibrarySection" hidden>
+                <div id="starbaseArtworkHome"></div>
+                <section id="starbaseArtworkLibrarySection" hidden>
                     <hr />
                     <h3>Library cards</h3>
                     <p>Shown when browsing your DVD libraries in Starfin.</p>
-                    <div id="starfinArtworkLibraries" class="sf-artwork-grid"></div>
+                    <div id="starbaseArtworkLibraries" class="sf-artwork-grid"></div>
                 </section>
-                <input id="starfinArtworkFile" type="file" accept="image/jpeg,image/png" hidden />
+                <input id="starbaseArtworkFile" type="file" accept="image/jpeg,image/png" hidden />
             </section>
-            <section id="starfinLogsPanel" role="tabpanel" aria-labelledby="starfinLogsTab" hidden>
+            <section id="starbaseLogsPanel" role="tabpanel" aria-labelledby="starbaseLogsTab" hidden>
                 <h2>Operation log</h2>
                 <p>Review scanning and asset processing activity. Load older entries to view retained history.</p>
                 <section id="logPanel">
@@ -256,18 +251,18 @@
                     <pre id="logContent" tabindex="0" style="max-height:30em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"></pre>
                 </section>
             </section>
-            <section id="starfinAboutPanel" role="tabpanel" aria-labelledby="starfinAboutTab" hidden>
+            <section id="starbaseAboutPanel" role="tabpanel" aria-labelledby="starbaseAboutTab" hidden>
                 <h2>About</h2>
-                <p id="starfinAboutStatus" role="status" aria-live="polite"></p>
+                <p id="starbaseAboutStatus" role="status" aria-live="polite"></p>
                 <dl class="sf-about-fields">
-                    <dt>Version</dt><dd id="starfinVersion">Loading...</dd>
-                    <dt>Plugin directory</dt><dd id="starfinPluginDirectory">Loading...</dd>
-                    <dt>Plugin data directory</dt><dd id="starfinDataDirectory">Loading...</dd>
+                    <dt>Version</dt><dd id="starbaseVersion">Loading...</dd>
+                    <dt>Plugin directory</dt><dd id="starbasePluginDirectory">Loading...</dd>
+                    <dt>Plugin data directory</dt><dd id="starbaseDataDirectory">Loading...</dd>
                     <dt>Project</dt><dd><a href="https://github.com/thedavidhoffman/starbase" target="_blank" rel="noopener noreferrer">thedavidhoffman/starbase &#8599;</a></dd>
                 </dl>
                 <div class="sf-about-software">
                     <h2>Third-party software</h2>
-                    <div id="starfinComponents"></div>
+                    <div id="starbaseComponents"></div>
                     <details class="sf-about-licenses">
                         <summary>Licenses and source information</summary>
                         <dl class="sf-about-fields">
@@ -277,7 +272,7 @@
                     </details>
                 </div>
             </section>
-            <dialog id="metadataDialog" class="starfin-identify" aria-labelledby="metadataHeading">
+            <dialog id="metadataDialog" class="starbase-identify" aria-labelledby="metadataHeading">
                 <div class="sf-folder-header">
                     <h2 id="metadataHeading">Identify title</h2>
                     <button id="metadataClose" class="sf-icon-button" type="button" aria-label="Close identification" title="Close">
@@ -302,9 +297,9 @@
         var page = document.querySelector('#StarbaseDvdPlayerPage');
         var active = false, epoch = 0, request = null, urls = [], target = null, busy = false;
         function el(id) { return page.querySelector('#' + id); }
-        function message(value) { el('starfinArtworkStatus').textContent = value; }
+        function message(value) { el('starbaseArtworkStatus').textContent = value; }
         function disposeImages() { urls.forEach(function (url) { URL.revokeObjectURL(url); }); urls = []; }
-        function controls() { el('starfinArtworkPanel').querySelectorAll('button').forEach(function (b) { b.disabled = busy; }); }
+        function controls() { el('starbaseArtworkPanel').querySelectorAll('button').forEach(function (b) { b.disabled = busy; }); }
         async function api(path, method, body) {
             var response = await fetch(ApiClient.getUrl(path), { method: method || 'GET', body: body,
                 signal: request.signal, headers: { Authorization: 'MediaBrowser Token="' + ApiClient.accessToken() + '"' } });
@@ -322,7 +317,7 @@
             var details = document.createElement('div'), name = document.createElement('h3'); name.textContent = entry.name;
             var actions = document.createElement('div'); actions.className = 'sf-artwork-actions';
             var change = document.createElement('button'); change.type = 'button'; change.className = 'raised button-submit emby-button'; change.textContent = 'Change image';
-            change.addEventListener('click', function () { target = id; el('starfinArtworkFile').value = ''; el('starfinArtworkFile').click(); });
+            change.addEventListener('click', function () { target = id; el('starbaseArtworkFile').value = ''; el('starbaseArtworkFile').click(); });
             actions.appendChild(change);
             if (entry.canReset) {
                 var reset = document.createElement('button'); reset.type = 'button'; reset.className = 'sf-artwork-reset'; reset.textContent = 'Reset to default';
@@ -337,10 +332,10 @@
         }
         function render(data, ticket) {
             disposeImages();
-            el('starfinArtworkHome').replaceChildren(card(data.home, null, true, ticket));
-            var grid = el('starfinArtworkLibraries'); grid.replaceChildren();
+            el('starbaseArtworkHome').replaceChildren(card(data.home, null, true, ticket));
+            var grid = el('starbaseArtworkLibraries'); grid.replaceChildren();
             var multipleLibraries = data.libraries.length > 1;
-            el('starfinArtworkLibrarySection').hidden = !multipleLibraries;
+            el('starbaseArtworkLibrarySection').hidden = !multipleLibraries;
             if (multipleLibraries) data.libraries.forEach(function (item) { grid.appendChild(card(item.artwork, item.id, false, ticket)); });
             controls();
         }
@@ -363,13 +358,13 @@
             } catch (error) { if (active && ticket === epoch && error.name !== 'AbortError') message(error.message); }
             finally { if (active && ticket === epoch) { busy = false; controls(); } }
         }
-        el('starfinArtworkFile').addEventListener('change', function () {
+        el('starbaseArtworkFile').addEventListener('change', function () {
             var file = this.files[0]; if (!file) return;
             if (file.size > 10 * 1024 * 1024) { message('Choose an image up to 10 MB.'); return; }
             update(target, file);
         });
         page.addEventListener('pageshow', function () { active = true; busy = false; });
-        page.addEventListener('starfin-tabchange', function (event) { if (active && event.detail === 'starfinArtworkTab') load(); });
+        page.addEventListener('starbase-tabchange', function (event) { if (active && event.detail === 'starbaseArtworkTab') load(); });
         page.addEventListener('pagehide', function () { active = false; busy = false; epoch++; if (request) request.abort(); disposeImages(); });
     }());
     </script>
@@ -385,7 +380,7 @@
                 item.tabIndex = selected ? 0 : -1;
                 page.querySelector('#' + item.getAttribute('aria-controls')).hidden = !selected;
             });
-            page.dispatchEvent(new CustomEvent('starfin-tabchange', { detail: tab.id }));
+            page.dispatchEvent(new CustomEvent('starbase-tabchange', { detail: tab.id }));
         }
         tabs.forEach(function (tab, index) {
             tab.addEventListener('click', function () { select(tab); });
@@ -406,11 +401,11 @@
     (function () {
         'use strict';
         var page = document.querySelector('#StarbaseDvdPlayerPage');
-        var panel = page.querySelector('#starfinSessionsPanel');
-        var table = page.querySelector('#starfinSessionsTable');
+        var panel = page.querySelector('#starbaseSessionsPanel');
+        var table = page.querySelector('#starbaseSessionsTable');
         var body = table.querySelector('tbody');
-        var status = page.querySelector('#starfinSessionsStatus');
-        var empty = page.querySelector('#starfinSessionsEmpty');
+        var status = page.querySelector('#starbaseSessionsStatus');
+        var empty = page.querySelector('#starbaseSessionsEmpty');
         var active = false, generation = 0, timer, request = null, loaded = false, names = null, lastSessions = null;
         function visible() { return active && !panel.hidden && !document.hidden; }
         function filterName(id) { return id ? (names && names[id] || id) : 'Not yet applied'; }
@@ -475,7 +470,7 @@
         }
         page.addEventListener('pageshow', function () { active = true; sync(); });
         page.addEventListener('pagehide', function () { active = false; sync(); });
-        page.addEventListener('starfin-tabchange', sync);
+        page.addEventListener('starbase-tabchange', sync);
         document.addEventListener('visibilitychange', sync);
     }());
     </script>
@@ -486,16 +481,16 @@
         var generation = 0, active = false;
         async function loadAbout() {
             var ticket = ++generation;
-            var status = page.querySelector('#starfinAboutStatus');
+            var status = page.querySelector('#starbaseAboutStatus');
             status.textContent = '';
-            ['starfinVersion', 'starfinPluginDirectory', 'starfinDataDirectory'].forEach(function (id) { page.querySelector('#' + id).textContent = 'Loading...'; });
-            page.querySelector('#starfinComponents').replaceChildren();
+            ['starbaseVersion', 'starbasePluginDirectory', 'starbaseDataDirectory'].forEach(function (id) { page.querySelector('#' + id).textContent = 'Loading...'; });
+            page.querySelector('#starbaseComponents').replaceChildren();
             try {
                 var about = await ApiClient.ajax({ type: 'GET', url: ApiClient.getUrl('Starbase/Dvd/Configuration/About'), dataType: 'json' });
                 if (!active || ticket !== generation) return;
-                page.querySelector('#starfinVersion').textContent = about.version || 'Unavailable';
-                page.querySelector('#starfinPluginDirectory').textContent = about.pluginDirectory || 'Unavailable';
-                page.querySelector('#starfinDataDirectory').textContent = about.dataDirectory || 'Unavailable';
+                page.querySelector('#starbaseVersion').textContent = about.version || 'Unavailable';
+                page.querySelector('#starbasePluginDirectory').textContent = about.pluginDirectory || 'Unavailable';
+                page.querySelector('#starbaseDataDirectory').textContent = about.dataDirectory || 'Unavailable';
                 about.components.forEach(function (component) {
                     var row = document.createElement('div'); row.className = 'sf-about-component';
                     var link = document.createElement('a'); link.href = component.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = component.name + ' \u2197';
@@ -504,12 +499,12 @@
                     var release = component.name === 'FFmpeg' && /^n?(\d+\.\d+(?:\.\d+)?)(?:-|$)/.exec(component.version);
                     version.textContent = release ? release[1] : component.version;
                     if (release) version.title = component.version;
-                    row.append(link, purpose, version); page.querySelector('#starfinComponents').appendChild(row);
+                    row.append(link, purpose, version); page.querySelector('#starbaseComponents').appendChild(row);
                 });
             } catch (error) {
                 if (!active || ticket !== generation) return;
                 status.textContent = 'Could not load plugin information. Reopen this page to try again.';
-                ['starfinVersion', 'starfinPluginDirectory', 'starfinDataDirectory'].forEach(function (id) { page.querySelector('#' + id).textContent = 'Unavailable'; });
+                ['starbaseVersion', 'starbasePluginDirectory', 'starbaseDataDirectory'].forEach(function (id) { page.querySelector('#' + id).textContent = 'Unavailable'; });
             }
         }
         page.addEventListener('pageshow', function () { active = true; loadAbout(); });
@@ -1030,7 +1025,7 @@
                 if (!active || life !== epoch || ticket !== metadataTicket) return;
                 text('metadataMessage', (result.errors || []).join(' ') || (result.results.length ? 'Select the correct match.' : 'No matches found. Try another name or omit the year.'));
                 result.results.forEach(function (match) {
-                    var box = document.createElement('div'); box.className = 'starfin-match';
+                    var box = document.createElement('div'); box.className = 'starbase-match';
                     if (match.posterPath) { var img = document.createElement('img'); img.alt = 'Poster for ' + match.name; box.appendChild(img); loadPoster(img, match.posterPath, ticket); }
                     var details = document.createElement('div'); var heading = document.createElement('strong');
                     heading.textContent = match.name + (match.year ? ' (' + match.year + ')' : '') + ' — ' + (match.type === 'Series' ? 'TV Series' : 'Movie');
@@ -1153,8 +1148,8 @@
                 if (!older) el('logContent').scrollTop = el('logContent').scrollHeight;
             } catch (error) { if (ticket === logTicket && life === epoch) text('logMessage', errorMessage(error)); }
         }
-        page.addEventListener('starfin-tabchange', function (event) {
-            if (active && event.detail === 'starfinLogsTab') readLog(false);
+        page.addEventListener('starbase-tabchange', function (event) {
+            if (active && event.detail === 'starbaseLogsTab') readLog(false);
         });
         el('logRefresh').addEventListener('click', function () { readLog(false); });
         el('logTechnical').addEventListener('change', renderLog);
@@ -1195,13 +1190,13 @@
                 await api('DELETE', 'Log'); if (!active || life !== epoch) return;
                 logCursor = null; logLines = []; text('logContent', ''); text('logMessage', 'Log cleared.');
                 el('logOlder').disabled = true;
-                if (!el('starfinLogsPanel').hidden) await readLog(false);
+                if (!el('starbaseLogsPanel').hidden) await readLog(false);
             } catch (error) { if (life === epoch) text('logMessage', errorMessage(error)); }
             finally { if (life === epoch) el('logClear').disabled = false; }
         });
             return { dispose: function () { logTicket++; }, reset: function () {
                 el('logClear').disabled = false;
-                if (!el('starfinLogsPanel').hidden) loadPlaybackDiagnostics();
+                if (!el('starbaseLogsPanel').hidden) loadPlaybackDiagnostics();
             } };
         }
         var logController = createLogController();

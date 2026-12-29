@@ -28,7 +28,7 @@ static class MigrationChecks
         };
         ImportFixture.Write(absolute, original.ToJsonString());
         store.Update(c => c.Libraries.Add(new LibraryRecord { Id = libraryId, Name = "Migration check", Path = paths.Root,
-            Discs = [new DiscRecord { Id = discId, Name = "Imported DVD", RelativePath = "missing.iso", State = "ready", ManifestPath = manifestPath, NavigationStatus = "reviewed" }] }));
+            Discs = [new DiscRecord { Id = discId, Name = "Imported DVD", RelativePath = "missing.iso", State = "ready", ManifestPath = manifestPath, NavigationStatus = "reviewed" }] }), ImportFixture.Load(absolute, discId));
         client.DefaultRequestHeaders.Add("X-Test-User", "migration");
         try
         {

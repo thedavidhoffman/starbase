@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Starfin's private libdvdnav 7.0.0 checkpoint ABI. No native pointers, padding,
+ * Starbase's private libdvdnav 7.0.0 checkpoint ABI. No native pointers, padding,
  * file handles or process timestamps are written to the checkpoint.
  * Call only with exclusive access to the VM, at a returned NAV packet.
  */
@@ -19,10 +19,10 @@ static void put(uint8_t *b, int *n, uint32_t v) { for(int i=0;i<4;i++) b[(*n)++]
 static uint32_t get(const uint8_t *b,int *n) { uint32_t v=0;for(int i=0;i<4;i++)v|=(uint32_t)b[(*n)++]<<(i*8);return v; }
 static uint32_t checksum(const uint8_t*b) { uint32_t v=2166136261u;for(int i=0;i<SIZE-4;i++)v=(v^b[i])*16777619u;return v; }
 
-DVDNAV_API int starfin_checkpoint_version(void) { return 1; }
-DVDNAV_API int starfin_checkpoint_disc_id(dvdnav_t*d,uint8_t*id) { return d && id && DVDDiscID(d->vm->dvd,id)==0; }
+DVDNAV_API int starbase_checkpoint_version(void) { return 1; }
+DVDNAV_API int starbase_checkpoint_disc_id(dvdnav_t*d,uint8_t*id) { return d && id && DVDDiscID(d->vm->dvd,id)==0; }
 
-DVDNAV_API int starfin_checkpoint_save(dvdnav_t*d,uint8_t*b,int capacity,const uint8_t*id) {
+DVDNAV_API int starbase_checkpoint_save(dvdnav_t*d,uint8_t*b,int capacity,const uint8_t*id) {
  if(!d || !b || !id || capacity<SIZE || !d->started || d->vm->stopped || !d->vm->state.pgc)return 0;
  dvd_state_t*s=&d->vm->state;
  if(s->domain!=DVD_DOMAIN_VTSTitle && s->domain!=DVD_DOMAIN_VTSMenu && s->domain!=DVD_DOMAIN_VMGM)return 0;
@@ -49,7 +49,7 @@ static int location(const pgc_t*p,int pg,int cell,int block) {
   (uint32_t)block<=p->cell_playback[cell-1].last_sector-p->cell_playback[cell-1].first_sector;
 }
 
-DVDNAV_API int starfin_checkpoint_restore(dvdnav_t*d,const uint8_t*b,int length) {
+DVDNAV_API int starbase_checkpoint_restore(dvdnav_t*d,const uint8_t*b,int length) {
  // Restoration is transactional at the caller: use a fresh reader and discard
  // it on failure. Never restore into a live reader with stale cache/PCI state.
  if(!d || !b || length!=SIZE || d->started)return 0;

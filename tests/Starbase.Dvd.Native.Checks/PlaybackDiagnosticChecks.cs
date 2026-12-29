@@ -30,7 +30,7 @@ static class PlaybackDiagnosticChecks
         bool failedAtEof = false;
         try { DvdTranscoder.CheckProcess(child, completing: true); } catch (IOException) { failedAtEof = true; }
         NativeChecks.Expect(failedAtEof, "Nonzero exit still fails during completion");
-        string folder = Path.Combine(Path.GetTempPath(), "starfin-held-exit-" + Guid.NewGuid().ToString("N"));
+        string folder = Path.Combine(Path.GetTempPath(), "starbase-held-exit-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try
         {

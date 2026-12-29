@@ -35,8 +35,8 @@ image-provider order and preferred metadata language, with neutral/English
 fallbacks. Existing posters are retained during backfill. Alternative image
 galleries, episode art and chapter images are not downloaded.
 
-Original JPEG/PNG files are stored beside the shared title record at
-`starbase/dvd-player/metadata/{metadataId}/`. PNG transparency is preserved. Downloads are
+The shared title record in `dvd_titles` references original JPEG/PNG files under
+`starbase/dvd-media/metadata/{titleId}/`. PNG transparency is preserved. Downloads are
 limited to 10 MiB each and validated through Jellyfin's image processor, with a
 40-megapixel limit and maximum 16,384 pixels per dimension.
 

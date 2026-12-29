@@ -87,7 +87,7 @@ static class DurationChecks
         fixture.ApplyNativeEvent(new { signal = "titleTimeline", generation = 1, playbackId = playback, ranges });
         var timeline = await fixture.ReadTimeline();
         fixture.Assert(timeline.GetProperty("mapping").GetProperty("type").GetString() == "piecewise", "Measured output publishes the version two contract");
-        fixture.Assert((await fixture.ReadSnapshot()).GetProperty("capabilities").GetProperty("titleTimelineVersion").GetInt32() == 2, "Advertises timeline contract version");
+        fixture.Assert((await fixture.ReadSnapshot()).GetProperty("capabilities").GetProperty("titleTimelineVersion").GetInt32() == 1, "Advertises timeline contract version");
         fixture.ApplyNativeEvent(new { signal = "titleTimeline", generation = 0, playbackId = playback, ranges = Array.Empty<object>() });
         fixture.ApplyNativeEvent(new { signal = "titleTimeline", generation = 1, playbackId = Guid.NewGuid(), ranges = Array.Empty<object>() });
         fixture.Assert((await fixture.ReadTimeline()).GetRawText() == timeline.GetRawText(), "Stale identities cannot replace measured ranges");
@@ -555,8 +555,8 @@ static class DurationChecks
             session = Activator.CreateInstance(sessionType, id, owner, DiscId.ToString("D"),
                 Path.Combine(services.GetRequiredService<MediaBrowser.Common.Configuration.IApplicationPaths>().TempDirectory, "starbase-dvd-sessions", id.ToString("N")))!;
             store = services.GetRequiredService<LibraryStore>();
-            store.Update(c => c.Libraries.Add(new() { Id = libraryId, Name = "Duration fixture", Path = services.GetRequiredService<ImportPaths>().Root,
-                Discs = [new() { Id = DiscId, Name = "Fixture", State = "ready", ManifestPath = "fixture-only.json" }] }));
+            store.Update(c => c.Libraries.Add(new() { Id = libraryId, Path = services.GetRequiredService<ImportPaths>().Root }));
+            ImportFixture.Publish(store, libraryId, new() { Id = DiscId, Name = "Fixture", State = "ready" });
             SetManifest(DurationManifest);
             SetSessionField("NativeGeneration", 1L);
             registry.Add(id, session);

@@ -21,7 +21,7 @@ sealed partial class DvdEngine
         // A production resume-capable session explicitly requires the matching ABI.
         checkpointEnabled = config.TryGetProperty("checkpointEnabled", out var enabled) && enabled.GetBoolean();
         if (!checkpointEnabled) return;
-        if (Native.starfin_checkpoint_version() != 1) throw new IOException("Native DVD checkpoint ABI is incompatible.");
+        if (Native.starbase_checkpoint_version() != 1) throw new IOException("Native DVD checkpoint ABI is incompatible.");
         if (config.TryGetProperty("resume", out var resume) && resume.ValueKind == JsonValueKind.Object)
         {
             restoreBundle = resume.Deserialize<ResumeBundle>() ?? throw new IOException("Invalid DVD resume checkpoint.");
@@ -35,11 +35,11 @@ sealed partial class DvdEngine
         if (checkpointDiscId is null)
         {
             var id = new byte[16];
-            if (Native.starfin_checkpoint_disc_id(handle, id) != 1) return null;
+            if (Native.starbase_checkpoint_disc_id(handle, id) != 1) return null;
             checkpointDiscId = id;
         }
         var bytes = new byte[480];
-        return Native.starfin_checkpoint_save(handle, bytes, bytes.Length, checkpointDiscId) == bytes.Length ? bytes : null;
+        return Native.starbase_checkpoint_save(handle, bytes, bytes.Length, checkpointDiscId) == bytes.Length ? bytes : null;
     }
 
     private void RestoreCheckpoint()
@@ -49,7 +49,7 @@ sealed partial class DvdEngine
         {
             var callbacks = new Native.LogCallbacks { Log = Marshal.GetFunctionPointerForDelegate(logger) };
             Check(Native.dvdnav_open2(out restoredMenuOwner, 0, ref callbacks, iso));
-            if (Native.starfin_checkpoint_restore(restoredMenuOwner, menu, menu.Length) != 1) throw new IOException("Saved DVD menu is incompatible with this disc.");
+            if (Native.starbase_checkpoint_restore(restoredMenuOwner, menu, menu.Length) != 1) throw new IOException("Saved DVD menu is incompatible with this disc.");
             nint content = handle;
             try
             {
@@ -60,7 +60,7 @@ sealed partial class DvdEngine
             }
             finally { handle = content; vts = domain = cell = 0; subpicturePalette = null; }
         }
-        if (Native.starfin_checkpoint_restore(handle, bundle.Native, bundle.Native.Length) != 1)
+        if (Native.starbase_checkpoint_restore(handle, bundle.Native, bundle.Native.Length) != 1)
             throw new IOException("Saved DVD playback is incompatible with this disc.");
         Console.Error.WriteLine(FormattableString.Invariant($"DVD bookmark resume: restored; DVD title={bundle.TitleNumber}; program-chain positionSeconds={bundle.PgcPositionSeconds}"));
         opening = false;

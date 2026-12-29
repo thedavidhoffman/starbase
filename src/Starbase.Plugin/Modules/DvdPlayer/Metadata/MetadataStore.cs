@@ -7,7 +7,7 @@ namespace Starbase.Plugin.Modules.DvdPlayer.Metadata;
 
 public sealed class DvdMetadata
 {
-    public string SchemaVersion { get; set; } = "starfin-dvd-metadata/1";
+    public string SchemaVersion { get; set; } = "starbase-dvd-metadata/1";
     public Guid Id { get; set; }
     public string QueryName { get; set; } = "";
     public int? QueryYear { get; set; }
@@ -56,13 +56,11 @@ public sealed class MetadataStore(ImportPaths paths)
         if (id is null) return null;
         try
         {
-            string file = Path.Combine(DirectoryFor(id.Value), "metadata.json");
-            if (!File.Exists(file)) return null;
-            // Atomic publication must be able to replace the old file while a
-            // library/image request reads its previous immutable contents on Windows.
-            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            var value = JsonSerializer.Deserialize<DvdMetadata>(stream, LibraryStore.Json);
-            return value?.Id == id && value.SchemaVersion == "starfin-dvd-metadata/1" ? value : null;
+            using var db = paths.Database.Open();
+            using var cmd = db.Sql("SELECT metadata FROM dvd_titles WHERE title_id=$p0", null, id);
+            if (cmd.ExecuteScalar() is not string json) return null;
+            var value = JsonSerializer.Deserialize<DvdMetadata>(json, LibraryStore.Json);
+            return value?.Id == id && value.SchemaVersion == "starbase-dvd-metadata/1" ? value : null;
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return null; }
     }
@@ -117,13 +115,14 @@ public sealed class MetadataStore(ImportPaths paths)
         string root = DirectoryFor(value.Id);
         var retained = value.ArtworkFiles.Values.Select(a => a.File).Append(value.PosterFile).ToHashSet(StringComparer.Ordinal);
         foreach (var name in retained) if (name != null) value.RetiredArtwork.Remove(name);
+        ImportPaths.RejectReparseAncestors(root, paths.Root);
         if (Directory.Exists(root))
             foreach (var file in new DirectoryInfo(root).EnumerateFiles())
                 if (IsArtwork(file.Name) && !retained.Contains(file.Name)) value.RetiredArtwork.TryAdd(file.Name, now);
         if (updateMetadata) value.UpdatedUtc = now;
         if (updateMetadata || previousRetirement.Count != value.RetiredArtwork.Count ||
             previousRetirement.Any(p => !value.RetiredArtwork.TryGetValue(p.Key, out var date) || date != p.Value))
-            LibraryStore.AtomicJson(Path.Combine(root, "metadata.json"), value);
+            Persist(value);
         // Retirement is durable before deletion. A reused image is removed from
         // this list above; its original file timestamp never controls its lifetime.
         bool collected = false;
@@ -133,8 +132,23 @@ public sealed class MetadataStore(ImportPaths paths)
             try { File.Delete(Path.Combine(root, retired.Key)); value.RetiredArtwork.Remove(retired.Key); collected = true; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* Retry later. */ }
         }
-        if (collected) LibraryStore.AtomicJson(Path.Combine(root, "metadata.json"), value);
+        if (collected) Persist(value);
     }
+    private void Persist(DvdMetadata value)
+    {
+        using var db = paths.Database.Open();
+        using var tx = db.BeginTransaction();
+        if (db.Run("""
+            UPDATE dvd_titles SET name=$p1,year=$p2,title_type=$p3,match_status=$p4,metadata=$p5,updated_utc=$p6 WHERE title_id=$p0
+            """, tx, value.Id, value.Name, value.Year, value.Type, value.Status, JsonSerializer.Serialize(value, LibraryStore.Json), value.UpdatedUtc) != 1)
+            throw new InvalidOperationException("The DVD title no longer exists.");
+        foreach (var retired in value.RetiredArtwork)
+            DvdDatabase.Queue(db, tx, "title-art", value.Id + "/" + retired.Key + "/" + retired.Value.UtcTicks,
+                retired.Value.AddHours(1), new { value.Id, file = retired.Key, retired = retired.Value });
+        tx.Commit();
+        if (value.RetiredArtwork.Count != 0) paths.Database.Wake();
+    }
+
     private static bool IsArtwork(string name) => Path.GetFileName(name) == name &&
         (name.StartsWith("poster-", StringComparison.Ordinal) || name.StartsWith("artwork-", StringComparison.Ordinal)) &&
         Path.GetExtension(name) is ".jpg" or ".png";

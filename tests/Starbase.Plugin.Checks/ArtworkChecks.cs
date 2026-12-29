@@ -101,9 +101,9 @@ static class ArtworkChecks
             Check(processor.Last?.Width == 300 && processor.Last.Height == 169, "Artwork resize preserves original aspect ratio");
             Check(File.ReadAllBytes(firstFile).SequenceEqual(defaultBytes), "Resizing preserves stored original");
             Check(customUrl != defaultUrl && artwork.Get(id).CanReset, "Upload reference changes URL and reset availability");
-            using (var reloaded = new ArtworkStore(paths, store,
-                services.GetRequiredService<MediaBrowser.Common.Configuration.IApplicationPaths>(), services.GetRequiredService<OperationLog>()))
-                Check(reloaded.Get(id).ImagePath == customUrl, "Library artwork tag survives store recreation");
+            var reloaded = new ArtworkStore(paths, store,
+                services.GetRequiredService<MediaBrowser.Common.Configuration.IApplicationPaths>(), services.GetRequiredService<OperationLog>());
+            Check(reloaded.Get(id).ImagePath == customUrl, "Library artwork tag survives store recreation");
             store.Update(c => c.Libraries.Single(l => l.Id == id).Name = "Renamed library");
             Check(artwork.Get(id).ImagePath == customUrl, "Renaming preserves artwork by stable ID");
         }
@@ -130,17 +130,16 @@ static class ArtworkChecks
             Check((await client.PutAsJsonAsync(prefix + "Configuration/Libraries", Array.Empty<LibraryDefinition>())).StatusCode == HttpStatusCode.OK, "Library removal saved");
             Check((await client.GetAsync(prefix + $"Images/Libraries/{id}")).StatusCode == HttpStatusCode.NotFound, "Removed library image withdrawn");
             var cleanupWait = System.Diagnostics.Stopwatch.StartNew();
-            while (services.GetRequiredService<LibraryStore>().Read().PendingDeletions.Count != 0 && cleanupWait.Elapsed < TimeSpan.FromSeconds(5))
+            while (File.Exists(removedFile) && cleanupWait.Elapsed < TimeSpan.FromSeconds(5))
                 await Task.Delay(20);
             Check(!File.Exists(removedFile), "Removed library image is deleted with its library");
-            string settingsFile = Path.Combine(paths.Root, "artwork/artwork.json");
             string orphan = Path.Combine(paths.Root, "artwork/home", Guid.NewGuid().ToString("N") + ".png");
             File.WriteAllBytes(orphan, defaultBytes); artwork.Reconcile();
-            var settings = JsonSerializer.Deserialize<ArtworkSettings>(File.ReadAllText(settingsFile), LibraryStore.Json)!;
-            Check(settings.Retired.ContainsKey("home/" + Path.GetFileName(orphan)), "Interrupted unreferenced upload is retired");
-            Check(!settings.Libraries.ContainsKey(id), "Removal clears custom reference immediately");
-            foreach (var key in settings.Retired.Keys.ToArray()) settings.Retired[key] = DateTimeOffset.UtcNow.AddHours(-2);
-            LibraryStore.AtomicJson(settingsFile, settings); artwork.Reconcile();
+            using var db = paths.Database.Open();
+            using var job = db.Sql("SELECT COUNT(*) FROM dvd_pending_cleanup WHERE cleanup_id=$p0", null, "artwork/home/" + Path.GetFileName(orphan));
+            Check((long)job.ExecuteScalar()! == 1, "Interrupted unreferenced upload is retired");
+            db.Run("UPDATE dvd_pending_cleanup SET eligible_after_utc=$p0 WHERE kind='artwork'", null, DateTimeOffset.UtcNow.AddHours(-2));
+            services.GetRequiredService<LibraryCleanup>().Reconcile();
             Check(!File.Exists(removedFile) && !File.Exists(firstFile), "Retired library files collected after grace period");
             Check(!File.Exists(orphan), "Interrupted upload collected after grace period");
             Check(File.Exists(homeFile), "Library cleanup preserves home artwork");

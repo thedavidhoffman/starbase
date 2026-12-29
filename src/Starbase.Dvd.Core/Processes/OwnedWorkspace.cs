@@ -7,7 +7,7 @@ namespace Starbase.Dvd;
 public sealed class OwnedWorkspace : IDisposable
 {
     private const string DeletingPrefix = ".deleting-";
-    private sealed record Ownership(int Version, OwnedProcess.Identity? Supervisor);
+    private sealed record Ownership(int Version, [property: System.Text.Json.Serialization.JsonRequired] OwnedProcess.Identity? Supervisor);
     private readonly FileStream lease;
     private readonly string root;
     private readonly string id;
@@ -87,7 +87,7 @@ public sealed class OwnedWorkspace : IDisposable
     private void WriteOwnership()
     {
         string marker = Path.Combine(DirectoryPath, ".process.json");
-        File.WriteAllText(marker + ".tmp", JsonSerializer.Serialize(new Ownership(2, recorded)));
+        File.WriteAllText(marker + ".tmp", JsonSerializer.Serialize(new Ownership(1, recorded)));
         File.Move(marker + ".tmp", marker, true);
     }
 
@@ -120,7 +120,7 @@ public sealed class OwnedWorkspace : IDisposable
                 string marker = Path.Combine(directory, ".process.json");
                 if (!File.Exists(marker)) return null; // Unknown legacy output is never adopted.
                 ownership = JsonSerializer.Deserialize<Ownership>(File.ReadAllText(marker));
-                if (ownership is not { Version: 2 }) { report("Unknown workspace ownership: " + directory); return null; }
+                if (ownership is not { Version: 1 }) { report("Unknown workspace ownership: " + directory); return null; }
                 if (ownership.Supervisor is { } identity &&
                     (identity.Pid <= 0 || identity.StartedUtcTicks <= 0 || string.IsNullOrWhiteSpace(identity.Executable)))
                     throw new JsonException("Incomplete supervisor identity.");

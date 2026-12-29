@@ -1,4 +1,4 @@
-# Starfin DVD working documentation
+# Starbase DVD working documentation
 
 - [Retired libplacebo experiment](libplacebo-experiment.md): historical shader approach and references.
 
@@ -20,7 +20,7 @@ reference for current integration.
 
 - [Return-to-last-menu experiment](menu-return-experiment.md): native checkpoint restoration results and integration limits.
 
-- [DVD transport controls](../docs/transport-controls.md): Play/Pause and DVD Menu contract; custom chapter picker, Previous/Next and title timeline out of scope.
+- [DVD transport controls](../docs/transport-controls.md) covers pause, menu navigation, and saved resume.
 
 - [0.1.25 continuous title playback](continuous-title-playback-0.1.25.md): prevent Fast Play button data from fragmenting video.
 
@@ -35,11 +35,10 @@ reference for current integration.
 - [0.1.19 generic navigation](generic-navigation-0.1.19.md): safe state reduction, command support, measured results and remaining playback limits.
 
 - [0.1.18 removal and migration](demo-removal.md): scanned-only operation and honest generic navigation coverage.
-- [Client contract](scanned-library-client.md): libraries, manifests, assets and playback discovery.
+- [Client integration](../docs/client-integration.md) covers discovery and playback. The [OpenAPI specification](../docs/openapi.yaml) defines the endpoints and schemas.
 - [Menu-action generation](menu-action-generation.md): generic navigation interpretation.
 - [Library imports](library-import.md): storage, scanning and logging.
 - [Plugin settings](plugin-settings.md): folders, scan controls and diagnostics.
-- [Playback contract](iso-playback-poc.md): content selection, sessions and HLS.
 - [Windows packaging](../tools/ffmpeg/WINDOWS-PACKAGE.md): install and FFmpeg requirements.
 
 Other documents record earlier experiments. Their demo-based results are historical;

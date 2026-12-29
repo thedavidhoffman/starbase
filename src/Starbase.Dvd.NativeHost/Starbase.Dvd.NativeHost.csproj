@@ -13,6 +13,7 @@
     <Compile Include="../Starbase.Dvd.Core/Encoding/DvdEncodingPolicy.cs" Link="DvdEncodingPolicy.cs" />
     <Compile Include="../Starbase.Dvd.Core/Menus/DvdPalette.cs" Link="DvdPalette.cs" />
     <Compile Include="../Starbase.Dvd.Core/Disc/NavReader.cs" Link="NavReader.cs" />
+    <Compile Include="../Starbase.Dvd.Core/DvdSchemaVersion.cs" Link="DvdSchemaVersion.cs" />
     <Compile Include="../Starbase.Dvd.Core/Disc/Models.cs" Link="Models.cs" />
   </ItemGroup>
   <ItemGroup>

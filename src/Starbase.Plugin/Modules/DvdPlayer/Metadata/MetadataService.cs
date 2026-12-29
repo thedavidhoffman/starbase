@@ -15,6 +15,8 @@ public sealed partial class MetadataService(LibraryStore libraries, MetadataStor
     private readonly MetadataLocks _locks = new();
     private readonly ConcurrentDictionary<Guid, (Guid MetadataId, MetadataCandidate Candidate, DateTimeOffset Expires)> _candidates = new();
 
+    internal bool IsMatched(Guid title) => metadata.Read(title)?.Status == "matched";
+
     internal Task<IDisposable> LockLibraryAsync(Guid libraryId, CancellationToken token) => _locks.AcquireAsync(libraryId, token);
 
     public async Task EnsureAsync(Guid libraryId, Guid discId, CancellationToken token, ISet<Guid>? attemptedTitles = null)
@@ -29,7 +31,7 @@ public sealed partial class MetadataService(LibraryStore libraries, MetadataStor
             await EnrichAsync(value, token).ConfigureAwait(false);
             return;
         }
-        if (value.AttemptedUtc is not null && value.Status != "error" && value.MatchingVersion >= MetadataMatcher.Version) return;
+        if (value.AttemptedUtc is not null && value.Status != "error" && value.MatchingVersion == MetadataMatcher.Version) return;
         log.Write("INFO", $"Matching metadata v{MetadataMatcher.Version}: query={JsonSerializer.Serialize(value.QueryName)} year={value.QueryYear?.ToString() ?? "unknown"}", libraryId, discId, logContext?.Disc.Name, logContext?.Library.Name);
         var results = await LookupAsync(value.QueryName, value.QueryYear, token).ConfigureAwait(false);
         var assessments = results.Results.Select(r => MetadataMatcher.Assess(value.QueryName, value.QueryYear, r)).ToArray();
@@ -65,33 +67,24 @@ public sealed partial class MetadataService(LibraryStore libraries, MetadataStor
         var disc = library.Discs.FirstOrDefault(d => d.Id == discId) ?? throw new ArgumentException("Unknown disc.");
         var identity = DvdTitleGrouping.Identity(libraryId, disc, DvdTitleGrouping.ReadCollectionFolders(library));
         Guid id = disc.MetadataId ?? identity.Id;
-        // Newly recognized folder layouts can replace old per-file identities.
-        // Keep existing identifications intact; only regroup unresolved records.
-        if (id != identity.Id && metadata.Read(id)?.Status != "matched")
-        {
-            id = identity.Id;
-            log.Write("INFO", "Regrouping unresolved metadata under title: " + identity.Name, libraryId, discId, disc.Name, library.Name);
-        }
-        var value = metadata.Read(id) ?? new DvdMetadata { Id = id, Name = identity.Name,
-            Year = identity.Year, QueryName = identity.Name, QueryYear = identity.Year };
-        if (metadata.Read(id) is null) metadata.Save(value);
+        var value = metadata.Read(id) ?? throw new InvalidDataException("DVD title metadata is missing.");
         metadata.PruneArtwork(value.Id);
         // A corrected filename/year should retry without changing shared metadata
         // identity or overwriting an existing manual/automatic identification.
-        if (value.Status != "matched" && (!DvdTitleGrouping.SameQueryTitle(value.QueryName, identity.Name) || value.QueryYear != identity.Year))
+        if (id == identity.Id && value.Status != "matched" && (!DvdTitleGrouping.SameQueryTitle(value.QueryName, identity.Name) || value.QueryYear != identity.Year))
         {
             value.QueryName = identity.Name; value.QueryYear = identity.Year;
             value.Name = identity.Name; value.Year = identity.Year;
             value.AttemptedUtc = null;
             metadata.Save(value);
         }
-        libraries.Update(c =>
-        {
-            var current = c.Libraries.Single(l => l.Id == libraryId).Discs.Single(d => d.Id == discId);
-            if (current.MetadataId is Guid previous && previous != id)
-                c.RetiredMetadata.TryAdd(previous, DateTimeOffset.UtcNow);
-            current.MetadataId = id; current.DiscNumber = identity.DiscNumber; current.SideNumber = identity.SideNumber;
-        });
+        if (disc.DiscNumber != identity.DiscNumber || disc.SideNumber != identity.SideNumber)
+            libraries.Update(c =>
+            {
+                var current = c.Libraries.Single(l => l.Id == libraryId).Discs.Single(d => d.Id == discId);
+                current.DiscNumber = identity.DiscNumber;
+                current.SideNumber = identity.SideNumber;
+            });
         return value;
     }
 

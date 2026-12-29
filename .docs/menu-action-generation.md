@@ -10,7 +10,7 @@ bounded register-state exploration attempts the title-menu entry. Limits remain
 512 steps per path and 256 screens. Unknown registers/commands and unsupported
 playback features are reported, not guessed. See [the interpreter design](buck-rogers-navigation.md).
 
-The current navigation profile is `starfin-menu-actions/4`. Scanning older profiles
+This prototype used revision 4 of the navigation profile. Scanning older profiles
 rebuilds navigation while reusing unchanged valid media. Status can be `resolved-static`,
 `partial` or `unsupported`; it can never be `reviewed`. A successful scan means
 processing completed, not that all DVD interactions were resolved.

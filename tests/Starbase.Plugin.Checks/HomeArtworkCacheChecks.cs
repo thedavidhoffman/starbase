@@ -107,9 +107,9 @@ static class HomeArtworkCacheChecks
             string customTag = artwork.HomeImageTag;
             Check(customTag != defaultTag, "Custom artwork gets a new source tag");
             await CheckDiscovery(customTag);
-            using (var reloaded = new ArtworkStore(paths, services.GetRequiredService<LibraryStore>(),
-                services.GetRequiredService<MediaBrowser.Common.Configuration.IApplicationPaths>(), services.GetRequiredService<OperationLog>()))
-                Check(reloaded.HomeImageTag == customTag, "Custom tag survives store recreation");
+            var reloaded = new ArtworkStore(paths, services.GetRequiredService<LibraryStore>(),
+                services.GetRequiredService<MediaBrowser.Common.Configuration.IApplicationPaths>(), services.GetRequiredService<OperationLog>());
+            Check(reloaded.HomeImageTag == customTag, "Custom tag survives store recreation");
             client.DefaultRequestHeaders.Remove("X-Test-User"); client.DefaultRequestHeaders.Add("X-Test-User", "admin");
             using (var invalid = new MultipartFormDataContent())
             {

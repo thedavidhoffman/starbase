@@ -25,7 +25,7 @@ public sealed class InfoController(LibraryStore libraries, ArtworkStore artwork,
         };
         var enhancedCollections = new
         {
-            hasContent = new TemplateFiles(paths).SavedIds().Any()
+            hasContent = new CollectionStore(paths).HasCollections()
         };
         return new JsonResult(new
         {

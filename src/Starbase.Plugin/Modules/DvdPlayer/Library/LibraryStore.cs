@@ -10,15 +10,13 @@ public sealed partial class LibraryStore(ImportPaths paths)
     private readonly object _gate = new();
     private bool _scanning;
     private LibraryCatalog? _cached;
-    private (DateTime Modified, long Length) _stamp;
+    internal DvdDatabase Database => paths.Database;
     private Dictionary<Guid, (LibraryRecord Library, DiscRecord Disc)> _index = [];
     private LibraryCatalog Current()
     {
-        var info = new FileInfo(CatalogPath);
-        var stamp = info.Exists ? (info.LastWriteTimeUtc, info.Length) : (DateTime.MinValue, 0L);
-        if (_cached is null || stamp != _stamp)
+        if (_cached is null)
         {
-            _cached = Load(); _stamp = stamp;
+            _cached = Load();
             _index = _cached.Libraries.Where(l => l.Enabled).SelectMany(l => l.Discs.Select(d => (Library: l, Disc: d))).ToDictionary(x => x.Disc.Id);
         }
         return _cached;
@@ -33,19 +31,6 @@ public sealed partial class LibraryStore(ImportPaths paths)
             return (new LibraryRecord { Id = match.Library.Id, Path = match.Library.Path, Name = match.Library.Name, Enabled = true }, match.Disc.Copy());
         }
     }
-    private string CatalogPath => Path.Combine(paths.Root, "libraries.json");
-
-    private LibraryCatalog Load()
-    {
-        if (!File.Exists(CatalogPath)) return new();
-        var catalog = JsonSerializer.Deserialize<LibraryCatalog>(File.ReadAllText(CatalogPath), Json)
-            ?? throw new InvalidDataException("Library catalog is empty.");
-        if (catalog.SchemaVersion != "starfin-dvd-libraries/1" || catalog.Libraries is null
-            || catalog.Libraries.Any(x => x is null || x.Discs is null))
-            throw new InvalidDataException("Unsupported or invalid library catalog; existing data has not been changed.");
-        return catalog;
-    }
-
     public LibraryCatalog Read() { lock (_gate) return Current().Copy(); }
 
     public bool HasVisibleTitles()
@@ -54,13 +39,15 @@ public sealed partial class LibraryStore(ImportPaths paths)
             return Current().Libraries.Any(library => library.Enabled && library.Discs.Any(ScannedDiscProvider.IsVisible));
     }
 
-    public void Update(Action<LibraryCatalog> change)
+    public void Update(Action<LibraryCatalog> change) => Update(change, null);
+
+    internal void Update(Action<LibraryCatalog> change, ImportedDiscManifest? publish)
     {
         lock (_gate)
         {
             var catalog = Current().Copy();
             change(catalog);
-            AtomicJson(CatalogPath, catalog);
+            PersistCatalog(catalog, publish);
             _cached = null;
         }
     }
@@ -122,7 +109,7 @@ public sealed partial class LibraryStore(ImportPaths paths)
                 library.Name = definition.Name;
                 library.Enabled = true;
             }
-            AtomicJson(CatalogPath, catalog);
+            PersistCatalog(catalog);
             _cached = null;
             return saved;
         }

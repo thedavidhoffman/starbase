@@ -31,20 +31,14 @@ public sealed class ConfigurationController(DvdFfmpegDiscovery discovery) : Cont
     public IActionResult PlaybackDiagnostics()
     {
         Response.Headers.CacheControl = "no-store";
-        return new JsonResult(new DiagnosticsSettings(Plugin.Instance?.Configuration.EnablePlaybackDiagnostics == true), LibraryStore.Json);
+        return new JsonResult(new DiagnosticsSettings(Plugin.Instance?.PlaybackDiagnosticsEnabled == true), LibraryStore.Json);
     }
 
     [HttpPut("PlaybackDiagnostics")]
     public IActionResult SetPlaybackDiagnostics([FromBody] DiagnosticsSettings settings)
     {
         var plugin = Plugin.Instance ?? throw new InvalidOperationException("Plugin is unavailable.");
-        lock (plugin)
-        {
-            bool previous = plugin.Configuration.EnablePlaybackDiagnostics;
-            plugin.Configuration.EnablePlaybackDiagnostics = settings.Enabled;
-            try { plugin.SaveConfiguration(); }
-            catch { plugin.Configuration.EnablePlaybackDiagnostics = previous; throw; }
-        }
+        plugin.SetPlaybackDiagnostics(settings.Enabled);
         return PlaybackDiagnostics();
     }
     [HttpGet("About")]

@@ -4,14 +4,31 @@
 <body>
 <div id="StarbaseCollectionsPage" data-role="page" class="page type-interior pluginConfigurationPage">
     <style>
-        #StarbaseCollectionsPage .module-banner { position:relative; margin-bottom:1rem; }
+        #StarbaseCollectionsPage .module-banner { margin-bottom:1rem; }
         #StarbaseCollectionsPage .module-banner h1 { margin:0; }
         #StarbaseCollectionsPage .module-banner img { display: block; width: 100%; height: auto; border-radius: .75rem; }
         #StarbaseCollectionsPage .content-primary { max-width:none; }
-        #StarbaseCollectionsPage .sf-project-link { position:absolute; top:clamp(4px, 1vw, 14px); right:clamp(4px, 1vw, 14px); display:inline-flex; align-items:center; min-height:2rem; padding:0 .8rem; border-radius:2rem; background:#fff; color:#14171d; font-weight:700; text-decoration:none; box-shadow:0 2px 6px #0008; }
-        #StarbaseCollectionsPage .sf-project-link:hover { text-decoration:underline; }
-        #StarbaseCollectionsPage .sf-project-link:focus-visible { outline:3px solid #101820; box-shadow:0 0 0 6px #fff; }
-        #StarbaseCollectionsPage .open-editor { display: inline-block; padding: .6em 1em; border-radius: .45rem; background: #c6d5ff; color: #17223d; font-weight: 650; text-decoration: none; }
+        #StarbaseCollectionsPage .collection-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem 1rem; }
+        #StarbaseCollectionsPage .collection-toolbar h2 { margin:0; }
+        #StarbaseCollectionsPage .artwork-switch { display:inline-flex; gap:2px; padding:3px; border-radius:2rem; background:#292c31; }
+        #StarbaseCollectionsPage .artwork-switch label { position:relative; cursor:pointer; }
+        #StarbaseCollectionsPage .artwork-switch input { position:absolute; opacity:0; }
+        #StarbaseCollectionsPage .artwork-switch span { display:block; padding:.4em .85em; border-radius:2rem; color:#eee; }
+        #StarbaseCollectionsPage .artwork-switch input:checked + span { background:#fff; color:#14171d; }
+        #StarbaseCollectionsPage .artwork-switch input:focus-visible + span { outline:2px solid #00a4dc; outline-offset:2px; }
+        #StarbaseCollectionsPage .collection-list { --card-width:10.75rem; --art-ratio:2 / 3; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--card-width)),1fr)); gap:1.5rem 1rem; list-style:none; margin:1rem 0; padding:0; }
+        #StarbaseCollectionsPage .collection-list[data-artwork="Thumb"] { --card-width:16rem; --art-ratio:16 / 9; }
+        #StarbaseCollectionsPage .collection-art { position:relative; aspect-ratio:var(--art-ratio); overflow:hidden; border-radius:.6rem; background:linear-gradient(145deg,#27354b,#19202a); }
+        #StarbaseCollectionsPage .collection-art img { display:block; width:100%; height:100%; object-fit:contain; }
+        #StarbaseCollectionsPage .collection-name { display:block; margin-top:.5rem; font-weight:600; overflow-wrap:anywhere; }
+        #StarbaseCollectionsPage .collection-count { display:block; margin-top:.15rem; opacity:.75; font-size:.9em; }
+        #StarbaseCollectionsPage .collection-action { position:absolute; bottom:8px; right:8px; border:1px solid #fff; border-radius:2rem; padding:calc(.35em - 1px) .85em calc(.35em + 1px); font:inherit; font-size:.9em; font-weight:600; color:#14171d; background:#fff; box-shadow:0 2px 6px #0006; cursor:pointer; }
+        #StarbaseCollectionsPage .collection-editor { width:min(90rem,96vw); height:92vh; padding:0; margin:auto; border:1px solid #535966; border-radius:.65rem; background:#171b22; color:#eee; }
+        #StarbaseCollectionsPage .collection-editor[open] { display:flex; flex-direction:column; }
+        #StarbaseCollectionsPage .collection-editor::backdrop { background:#000a; }
+        #StarbaseCollectionsPage .editor-heading { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.7rem 1rem; }
+        #StarbaseCollectionsPage .editor-heading button { background:#343942; color:inherit; padding:.45rem .8rem; border:0; border-radius:.4rem; cursor:pointer; }
+        #StarbaseCollectionsPage .collection-editor iframe { flex:1; width:100%; border:0; }
     </style>
     <div data-role="content"><div class="content-primary">
         <header class="module-banner">
@@ -19,17 +36,299 @@
                 <source media="(min-width: 768px)" data-image="enhanced-collections-banner.png" width="1534" height="192">
                 <img data-image="enhanced-collections-banner-tall.png" width="1920" height="384" alt="Starbase — Enhanced Collections">
             </picture></h1>
-            <a class="sf-project-link" href="#/configurationpage?name=starbase">Starbase home</a>
         </header>
-        <a class="open-editor" href="#/configurationpage?name=starbase-template-editor">Open template editor</a>
+        <div class="collection-toolbar">
+            <h2>Your collections</h2>
+            <div class="artwork-switch" role="radiogroup" aria-label="Collection artwork">
+                <label><input type="radio" name="starbaseCollectionArtwork" value="Primary" checked><span>Poster</span></label>
+                <label><input type="radio" name="starbaseCollectionArtwork" value="Thumb"><span>Thumbnail</span></label>
+            </div>
+        </div>
+        <div class="preference-status" role="status"></div>
+        <p class="collection-status" role="status"></p>
+        <ul class="collection-list" aria-label="Your collections"></ul>
+        <dialog class="collection-editor" aria-labelledby="collection-editor-name">
+            <div class="editor-heading"><strong id="collection-editor-name"></strong><button type="button">Close</button></div>
+            <div role="status"></div>
+            <dialog class="discard-dialog" aria-label="Discard unsaved changes?">
+                <p>Discard unsaved changes?</p>
+                <button type="button" autofocus>Keep editing</button>
+                <button type="button">Discard changes</button>
+            </dialog>
+        </dialog>
     </div></div>
     <script>
-        document.querySelector('#StarbaseCollectionsPage').addEventListener('pageshow', function () {
-            const wideBanner = this.querySelector('.module-banner source');
-            wideBanner.srcset = ApiClient.getUrl('Starbase/Images/' + wideBanner.dataset.image);
-            const banner = this.querySelector('.module-banner img');
-            banner.src = ApiClient.getUrl('Starbase/Images/' + banner.dataset.image);
-        });
+        (function () {
+            const page = document.querySelector('#StarbaseCollectionsPage');
+            const list = page.querySelector('.collection-list');
+            const artworkSwitch = page.querySelector('.artwork-switch');
+            let items = [];
+            let generation = 0;
+            const dialog = page.querySelector('.collection-editor');
+            let editorSession;
+            const confirmation = dialog.querySelector('.discard-dialog');
+            let unwindHistory = false;
+            function pushEditorEntry() {
+                history.pushState({...history.state, starbaseCollectionEditor:true}, '', location.href);
+            }
+            function confirmExit(leave) {
+                if (editorSession?.busy || confirmation.open) return;
+                if (!editorSession?.dirty) { leave(); return; }
+                confirmation.showModal();
+                confirmation.querySelector('button').focus();
+                confirmation.querySelector('button:last-child').onclick = () => {
+                    confirmation.close();
+                    leave();
+                };
+            }
+            confirmation.querySelector('button').onclick = () => confirmation.close();
+            confirmation.oncancel = event => event.stopPropagation();
+            function closeEditor() {
+                confirmExit(() => {
+                    if (history.state?.starbaseCollectionEditor) {
+                        unwindHistory = true;
+                        history.back();
+                    } else dialog.close();
+                });
+            }
+            function editorBack(event) {
+                if (!dialog.open || history.state?.starbaseCollectionEditor) return;
+                event.stopImmediatePropagation();
+                if (unwindHistory) {
+                    unwindHistory = false;
+                    dialog.close();
+                    return;
+                }
+                // Back has consumed our extra entry; keep the router on this page until the user decides.
+                pushEditorEntry();
+                confirmExit(() => {
+                    dialog.close();
+                    history.go(history.length > 2 ? -2 : -1);
+                });
+            }
+            function jellyfinBack(event) {
+                if (!dialog.open || !event.target.closest?.('.headerBackButton')) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                if (!confirmation.open) history.back();
+            }
+            function beforeUnload(event) {
+                if (dialog.open && (editorSession?.dirty || editorSession?.busy)) {
+                    event.preventDefault(); event.returnValue = '';
+                }
+            }
+            dialog.querySelector('button').onclick = closeEditor;
+            dialog.oncancel = event => { event.preventDefault(); closeEditor(); };
+            dialog.onclose = () => {
+                editorSession = null;
+                dialog.querySelector('iframe')?.remove();
+            };
+
+            async function customize(collection) {
+                const session = { collection, api:ApiClient, close:closeEditor };
+                editorSession = session;
+                const status = dialog.querySelector('[role="status"]');
+                dialog.querySelector('strong').textContent = collection.Name;
+                status.textContent = 'Loading editor…';
+                if (!dialog.open) {
+                    dialog.showModal();
+                    pushEditorEntry();
+                }
+                try {
+                    const url = ApiClient.getUrl('Starbase/EnhancedCollections/Templates/Editor');
+                    const [response, members] = await Promise.all([
+                        fetch(url, { headers:{ Authorization:'MediaBrowser Token="' + ApiClient.accessToken() + '"' } }),
+                        readMembers(collection.Id)
+                    ]);
+                    if (!response.ok) throw Error();
+                    const html = await response.text();
+                    if (editorSession !== session || !dialog.open) return;
+                    session.members = members;
+                    const frame = document.createElement('iframe');
+                    frame.title = 'Template editor';
+                    frame.collectionEditor = session;
+                    frame.srcdoc = html;
+                    status.textContent = '';
+                    dialog.append(frame);
+                } catch {
+                    if (editorSession !== session) return;
+                    status.textContent = 'Could not load the complete collection. ';
+                    const retry = document.createElement('button');
+                    retry.textContent = 'Retry';
+                    retry.onclick = () => customize(collection);
+                    status.append(retry);
+                }
+            }
+
+            async function readMembers(parentId) {
+                const members = new Map();
+                let total;
+                do {
+                    const page = await ApiClient.getJSON(ApiClient.getUrl('Items', {
+                        parentId, userId:ApiClient.getCurrentUserId(), recursive:false,
+                        startIndex:members.size, limit:200, enableTotalRecordCount:true,
+                        sortBy:'SortName', sortOrder:'Ascending', fields:'ProviderIds',
+                        enableImageTypes:'Primary,Thumb,Backdrop', imageTypeLimit:1
+                    }));
+                    if (!Array.isArray(page.Items) || !Number.isSafeInteger(page.TotalRecordCount) ||
+                        page.TotalRecordCount < 0 || (total !== undefined && page.TotalRecordCount !== total))
+                        throw Error('Incomplete collection');
+                    total = page.TotalRecordCount;
+                    for (const item of page.Items) {
+                        const id = item.Id?.replaceAll('-', '').toLowerCase();
+                        if (!id || members.has(id)) throw Error('Inconsistent collection');
+                        members.set(id, item);
+                    }
+                    if (members.size > total || (!page.Items.length && members.size < total))
+                        throw Error('Incomplete collection');
+                } while (members.size < total);
+                return Array.from(members.values());
+            }
+
+            const preferenceStatus = page.querySelector('.preference-status');
+            let confirmed = 'Primary';
+            let pendingSave;
+
+            function enableSwitch(enabled) {
+                artworkSwitch.querySelectorAll('input').forEach(input => { input.disabled = !enabled; });
+            }
+
+            async function requestPreference(view) {
+                const headers = { Authorization:'MediaBrowser Token="' + ApiClient.accessToken() + '"' };
+                const options = { headers, cache:'no-store' };
+                if (view) {
+                    options.method = 'PUT';
+                    headers['Content-Type'] = 'application/json';
+                    options.body = JSON.stringify({ view });
+                }
+                const response = await fetch(ApiClient.getUrl('Starbase/EnhancedCollections/Preferences/Artwork'), options);
+                if (!response.ok) throw Error('Artwork preference request failed');
+                if (!view) return (await response.json()).view;
+            }
+
+            function selectArtwork(value) {
+                artworkSwitch.querySelector('[value="' + value + '"]').checked = true;
+                renderGrid();
+            }
+
+            async function loadPreference(current) {
+                try {
+                    await pendingSave;
+                    const view = await requestPreference();
+                    if (current !== generation) return;
+                    confirmed = view === 'Thumbnail' ? 'Thumb' : 'Primary';
+                    selectArtwork(confirmed);
+                    enableSwitch(true);
+                } catch {
+                    if (current === generation) preferenceStatus.textContent = 'Could not load your artwork preference. Reopen this page to try again.';
+                }
+            }
+
+            function renderGrid() {
+                const preference = artworkSwitch.querySelector('input:checked').value;
+                list.dataset.artwork = preference;
+                list.replaceChildren(...items.map(item => collectionCard(item, preference)));
+            }
+
+            artworkSwitch.addEventListener('change', event => {
+                const current = generation;
+                const selected = event.target.value;
+                enableSwitch(false);
+                renderGrid();
+                preferenceStatus.textContent = '';
+                pendingSave = requestPreference(selected === 'Thumb' ? 'Thumbnail' : 'Poster').then(() => {
+                    if (current === generation) confirmed = selected;
+                }).catch(() => {
+                    if (current !== generation) return;
+                    selectArtwork(confirmed);
+                    preferenceStatus.textContent = 'Could not save your artwork preference. Try again.';
+                }).finally(() => { if (current === generation) enableSwitch(true); });
+            });
+
+            function addArtwork(frame, item, preference) {
+                const types = preference === 'Thumb' ? ['Thumb','Backdrop','Primary'] : ['Primary','Thumb','Backdrop'];
+                const image = document.createElement('img');
+                image.alt = '';
+                image.loading = 'lazy';
+                function nextImage() {
+                    while (types.length) {
+                        const type = types.shift();
+                        const tag = type === 'Backdrop' ? item.BackdropImageTags?.[0] : item.ImageTags?.[type];
+                        if (tag) {
+                            image.src = ApiClient.getScaledImageUrl(item.Id, {type, tag, maxWidth:640, maxHeight:720});
+                            return;
+                        }
+                    }
+                    image.remove();
+                }
+                image.onerror = nextImage;
+                frame.append(image);
+                nextImage();
+            }
+
+            function collectionCard(item, preference) {
+                const card = document.createElement('li');
+                const frame = document.createElement('div');
+                frame.className = 'collection-art';
+                addArtwork(frame, item, preference);
+                const name = document.createElement('span');
+                name.className = 'collection-name';
+                name.textContent = item.Name;
+                const count = document.createElement('span');
+                count.className = 'collection-count';
+                count.textContent = Number.isInteger(item.ChildCount)
+                    ? item.ChildCount + (item.ChildCount === 1 ? ' title' : ' titles') : '';
+                const action = document.createElement('button');
+                action.className = 'collection-action';
+                action.type = 'button';
+                action.onclick = () => customize(item);
+                action.textContent = 'Customize';
+                action.setAttribute('aria-label', 'Customize ' + item.Name);
+                frame.append(action);
+                card.append(frame, name, count);
+                return card;
+            }
+
+            page.addEventListener('pagehide', () => {
+                generation++;
+                window.removeEventListener('popstate', editorBack, true);
+                window.removeEventListener('click', jellyfinBack, true);
+                window.removeEventListener('beforeunload', beforeUnload);
+                if (dialog.open) dialog.close();
+            });
+            page.addEventListener('pageshow', async function () {
+                window.addEventListener('popstate', editorBack, true);
+                window.addEventListener('click', jellyfinBack, true);
+                window.addEventListener('beforeunload', beforeUnload);
+                const current = ++generation;
+                const wideBanner = this.querySelector('.module-banner source');
+                wideBanner.srcset = ApiClient.getUrl('Starbase/Images/' + wideBanner.dataset.image);
+                const banner = this.querySelector('.module-banner img');
+                banner.src = ApiClient.getUrl('Starbase/Images/' + banner.dataset.image);
+                const status = this.querySelector('.collection-status');
+                items = [];
+                confirmed = 'Primary';
+                selectArtwork(confirmed);
+                enableSwitch(false);
+                preferenceStatus.textContent = '';
+                const preferenceLoaded = loadPreference(current);
+                status.textContent = 'Loading collections…';
+                try {
+                    const userId = ApiClient.getCurrentUserId();
+                    const result = await ApiClient.getJSON(ApiClient.getUrl('Items', {
+                        userId, includeItemTypes:'BoxSet', recursive:true, sortBy:'SortName', sortOrder:'Ascending',
+                        fields:'ChildCount', enableImageTypes:'Primary,Thumb,Backdrop', imageTypeLimit:1, enableTotalRecordCount:false
+                    }));
+                    await preferenceLoaded;
+                    if (current !== generation) return;
+                    items = result.Items;
+                    renderGrid();
+                    status.textContent = result.Items.length ? '' : 'No collections found. Create a collection in Jellyfin to see it here.';
+                } catch {
+                    if (current === generation) status.textContent = 'Could not load your Jellyfin collections. Reopen this page to try again.';
+                }
+            });
+        }());
     </script>
 </div>
 </body>

@@ -13,7 +13,7 @@ static class PlaybackBufferChecks
 
     internal static async Task Run()
     {
-        string root = Path.Combine(Path.GetTempPath(), "starfin-buffer-check-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), "starbase-buffer-check-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try
         {

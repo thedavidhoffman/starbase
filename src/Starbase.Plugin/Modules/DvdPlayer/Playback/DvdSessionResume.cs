@@ -133,7 +133,7 @@ public sealed partial class DvdSessionManager
     private void TryBookmark(Session s, Action action)
     {
         try { action(); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
         { s.BookmarkStatus = "unavailable"; bookmarks.Warn(e); }
     }
 }

@@ -4,6 +4,23 @@
 <body>
 <div id="StarbaseTemplateEditor" data-role="page" class="page type-interior pluginConfigurationPage">
     <style>
+        body.collection-modal { margin:0; color:#eee; background:#171b22; font:1rem system-ui,sans-serif; color-scheme:dark; }
+        .collection-modal #StarbaseTemplateEditor .content-primary { margin:auto; padding:.5rem; }
+        #StarbaseTemplateEditor .media-grid { grid-area:1 / 2 / span 2; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(7rem,100%),1fr)); align-content:start; gap:.65rem; min-height:4rem; padding:.45rem; border:1px dashed #667281; border-radius:.4rem; }
+        #StarbaseTemplateEditor .media-grid.thumbnail { grid-template-columns:repeat(auto-fill,minmax(min(10rem,100%),1fr)); }
+        #StarbaseTemplateEditor .media-grid:empty::before { content:'Drop titles here'; color:#b4bbc6; }
+        #StarbaseTemplateEditor .media-title { min-width:0; align-self:start; padding:.25rem; text-align:start; touch-action:none; cursor:grab; overflow-wrap:anywhere; }
+        #StarbaseTemplateEditor .media-cover { display:block; width:100%; aspect-ratio:2/3; background:#252e3b; border-radius:.25rem; }
+        #StarbaseTemplateEditor .thumbnail .media-cover { aspect-ratio:16/9; }
+        #StarbaseTemplateEditor [data-artwork]:not([hidden]) { display:inline-flex; padding:2px; border-radius:1.5rem; background:#343942; }
+        #StarbaseTemplateEditor [data-artwork] label { position:relative; cursor:pointer; }
+        #StarbaseTemplateEditor [data-artwork] input { position:absolute; opacity:0; }
+        #StarbaseTemplateEditor [data-artwork] span { display:block; padding:.35em .7em; border-radius:1.5rem; }
+        #StarbaseTemplateEditor [data-artwork] input:checked + span { background:#fff; color:#17223d; }
+        #StarbaseTemplateEditor [data-artwork] input:focus-visible + span { outline:2px solid #afc4ff; }
+        #StarbaseTemplateEditor .media-cover img { width:100%; height:100%; object-fit:contain; }
+        #StarbaseTemplateEditor .media-title.drop-before { outline:2px solid #a4baff; border-left:.35rem solid #a4baff; }
+        #StarbaseTemplateEditor .media-title.drop-after { outline:2px solid #a4baff; border-right:.35rem solid #a4baff; }
         #StarbaseTemplateEditor .content-primary { max-width: 76rem; }
         #StarbaseTemplateEditor a { color: inherit; }
         #StarbaseTemplateEditor button, #StarbaseTemplateEditor select { font: inherit; color: inherit; cursor: pointer; }
@@ -73,7 +90,6 @@
         #StarbaseTemplateEditor .drag-ghost { position: fixed; inset: 0 auto auto 0; z-index: 10; margin: 0; box-sizing: border-box; overflow: hidden; max-height: 80vh; background: #303743; color: #f3f3f3; outline: 1px solid #8594ae; border: 0; padding: 0; border-radius: .35rem; opacity: .86; box-shadow: 0 .65rem 1.5rem #0007; pointer-events: none; }
         #StarbaseTemplateEditor .drag-ghost * { pointer-events: none; }
         #StarbaseTemplateEditor textarea { resize: none; overflow: hidden; line-height: 1.6; padding: 0; }
-        #StarbaseTemplateEditor textarea.text { max-width: 75ch; }
         #StarbaseTemplateEditor .block:has(> .heading1) { font-size: 2rem; font-weight: 700; }
         #StarbaseTemplateEditor .block:has(> .heading2) { font-size: 1.55rem; font-weight: 650; }
         #StarbaseTemplateEditor .block:has(> .heading3) { font-size: 1.2rem; font-weight: 650; }
@@ -93,13 +109,23 @@
         #StarbaseTemplateEditor .drop-before { box-shadow: inset 0 3px #a4baff; }
         #StarbaseTemplateEditor .drop-after { box-shadow: inset 0 -3px #a4baff; }
         #StarbaseTemplateEditor [role="status"] { margin-block: .75rem; }
+        #StarbaseTemplateEditor .field-error, #StarbaseTemplateEditor .save-error { color:#ffb4ab; font-size:.9rem; }
+        #StarbaseTemplateEditor .field-error:not(:empty) { margin-top:.3rem; }
+        #StarbaseTemplateEditor input[aria-invalid="true"] { border:1px solid #ffb4ab; border-radius:.25rem; padding:.2rem .35rem; }
+        #StarbaseTemplateEditor input[aria-invalid="true"]:focus { outline:2px solid #ffb4ab; outline-offset:2px; }
+        #StarbaseTemplateEditor .save-toast.error:not(:empty) { background:#532d30; color:#ffdad6; }
+        #StarbaseTemplateEditor .save-toast { position:fixed; z-index:5; bottom:max(1rem,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); margin:0; pointer-events:none; }
+        #StarbaseTemplateEditor .save-toast:not(:empty) { padding:.65rem 1.1rem; border-radius:2rem; background:#ecf5ef; color:#173a25; font-weight:600; box-shadow:0 .25rem 1rem #0006; }
     </style>
     <div data-role="content"><div class="content-primary">
-        <a data-back href="#/configurationpage?name=starbase-enhanced-collections">← Enhanced Collections</a>
         <div class="toolbar">
             <h1>Template editor</h1>
             <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="sb-section-nav">Sections</button>
-            <select aria-label="Choose template"></select>
+            <div data-artwork hidden role="radiogroup" aria-label="Media grid artwork">
+                <label><input type="radio" name="template-artwork" value="Poster" checked><span>Poster</span></label>
+                <label><input type="radio" name="template-artwork" value="Thumbnail"><span>Thumbnail</span></label>
+            </div>
+            <span class="save-error" role="alert"></span>
             <button type="button" class="primary" data-save>Save</button>
         </div>
         <div class="workspace">
@@ -110,16 +136,20 @@
         </nav>
         <div class="paper">
             <div class="document-header">
-                <input aria-label="Template name" data-field="name" placeholder="Untitled collection" required>
-                <div class="byline"><span aria-hidden="true">by</span><input aria-label="Author" data-field="author" placeholder="Author" required></div>
+                <input aria-label="Template name" data-field="name" placeholder="Untitled collection" aria-describedby="sb-name-error" required>
+                <div class="field-error" id="sb-name-error"></div>
+                <div class="byline"><span aria-hidden="true">by</span><input aria-label="Author" data-field="author" placeholder="Author" aria-describedby="sb-author-error" required></div>
+                <div class="field-error" id="sb-author-error"></div>
             </div>
             <div data-sections></div>
             <div role="status" aria-live="polite"></div>
         </div></div>
+        <div class="save-toast" role="status" aria-atomic="true"></div>
         <dialog class="editor-dialog name-dialog" aria-labelledby="sb-naming-title">
-            <form class="name-form">
+            <form class="name-form" novalidate>
                 <h2 id="sb-naming-title">Add section</h2>
-                <label>Section name<input required autofocus></label>
+                <label>Section name<input required autofocus aria-describedby="sb-section-error"></label>
+                <div class="field-error" id="sb-section-error"></div>
                 <div class="dialog-actions">
                     <button type="button" data-cancel>Cancel</button>
                     <button type="submit" class="primary">Add</button>
@@ -140,13 +170,47 @@
     <script>
     (function () {
         const page = document.getElementById('StarbaseTemplateEditor');
+        const session = window.frameElement?.collectionEditor;
+        if (!session) return;
+        const ApiClient = session.api;
+        const artwork = page.querySelector('[data-artwork]');
+        function guid(value) {
+            return value.toLowerCase().replace(/^([a-f0-9]{8})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{12})$/, '$1-$2-$3-$4-$5');
+        }
+        const members = new Map((session?.members || []).map(item => [guid(item.Id),item]));
+        function titleRef(member) {
+            return {itemId:guid(member.Id), name:member.Name, tmdbId:member.ProviderIds?.Tmdb, imdbId:member.ProviderIds?.Imdb};
+        }
         page.addEventListener('pointerdown', () => page.classList.add('pointer-input'), true);
         page.addEventListener('keydown', () => page.classList.remove('pointer-input'), true);
         const find = selector => page.querySelector(selector);
         const sections = find('[data-sections]'), menu = find('.menu');
         const flyout = find('.style-flyout');
-        const picker = find('select'), name = find('[data-field="name"]'), author = find('[data-field="author"]');
-        const status = find('[role="status"]'), save = find('[data-save]');
+        const name = find('[data-field="name"]'), author = find('[data-field="author"]');
+        const status = find('.paper [role="status"]'), save = find('[data-save]');
+        const toast = find('.save-toast');
+        let toastTimer;
+        function clearToast() {
+            clearTimeout(toastTimer);
+            toast.textContent = '';
+        }
+        const saveError = find('.save-error');
+        function showToast(message, error = false) {
+            clearToast();
+            toast.classList.toggle('error', error);
+            toast.textContent = message;
+            toastTimer = setTimeout(clearToast, error ? 6000 : 3500);
+        }
+        function fieldError(field, message) {
+            field.setCustomValidity(message);
+            find('#' + field.getAttribute('aria-describedby')).textContent = message;
+            if (message) field.setAttribute('aria-invalid', 'true');
+            else field.removeAttribute('aria-invalid');
+        }
+        function clearRetry() {
+            saveError.textContent = '';
+            save.textContent = 'Save';
+        }
         const nav = find('[data-navigation]'), sidebar = find('.sidebar'), navToggle = find('.nav-toggle');
         const nameDialog = find('.name-dialog'), nameForm = nameDialog.querySelector('form'), sectionName = nameForm.querySelector('input');
         const deleteDialog = find('.delete-dialog'), addButtons = new WeakMap();
@@ -160,7 +224,6 @@
         function leafItems(section) {
             return section.items.flatMap(i=>i.type === 'columns' ? i.cells.flatMap(c=>c.items) : [i]);
         }
-        const initialRevision = '00000000-0000-0000-0000-000000000000';
         let doc, id, dirty, busy, anchor, drag;
         function newId() {
             // Jellyfin may be served over HTTP, where crypto.randomUUID is unavailable.
@@ -220,15 +283,21 @@
             };
             input.click();
         }
-        async function request(path, options) {
+        async function request(path, options, allowMissing = false) {
             const response = await fetch(ApiClient.getUrl('Starbase/EnhancedCollections/Templates' + path), {
                 ...options, headers: {Authorization: authorization(), ...(options?.body instanceof FormData ? {} : {'Content-Type':'application/json'})}
             });
-            if (!response.ok) throw new Error(response.status === 409 ? 'Another editor saved this template. Reopen it to load the latest version.' : 'Request failed (' + response.status + ').');
+            if (allowMissing && response.status === 404) return null;
+            if (!response.ok) {
+                const error = new Error('Request failed (' + response.status + ').');
+                if (response.status === 400 && response.headers.get('content-type')?.includes('text/plain'))
+                    error.validationMessage = (await response.text()).trim();
+                throw error;
+            }
             return response.json();
         }
         function setBusy(value) {
-            busy = value; picker.disabled = save.disabled = value;
+            busy = value; artwork.inert = save.disabled = value;
             find('.workspace').inert = value;
         }
         function changed() { dirty = true; status.textContent = ''; }
@@ -315,12 +384,13 @@
         function update(action) { action(); changed(); render(); }
         function requestDelete(list, index) {
             const item = list[index], isSection = list === doc.sections;
-            const kind = {columns:'column layout', image:'image', text:'paragraph'}[item.type] || 'heading';
+            const kind = {columns:'column layout', image:'image', text:'paragraph', 'media-grid':'media grid'}[item.type] || 'heading';
             const title = isSection && item.name ? 'Delete “' + item.name + '”?' : 'Delete this ' + (isSection ? 'section' : kind) + '?';
             let detail;
             if (isSection) detail = 'This removes the section and everything in it.';
             else if (item.type === 'columns') detail = 'This removes both columns and everything in them.';
             else if (item.type === 'image') detail = item.text;
+            else if (item.type === 'media-grid') detail = 'This removes the grid from the template. Its titles stay in your collection.';
             else {
                 const excerpt = item.text.trim().replace(/\s+/g,' ');
                 detail = excerpt.length > 100 ? excerpt.slice(0,100) + '…' : excerpt;
@@ -362,7 +432,7 @@
         }
         function blockHandle(sectionIndex,itemIndex,items) {
             const item = items[itemIndex];
-            const label = (types[item.type] || (item.type === 'columns' ? 'Columns' : 'Image')) + ' block ' + (itemIndex+1);
+            const label = (types[item.type] || {columns:'Columns',image:'Image','media-grid':'Media grid'}[item.type]) + ' block ' + (itemIndex+1);
             return dragHandle(label,{sectionIndex,itemIndex,items},el => {
                 function set(property,value) {
                     if (item[property] !== value) update(() => { item[property] = value; });
@@ -375,7 +445,16 @@
                         block.querySelector('textarea').focus();
                     }
                 }
-                const groups = item.type === 'columns' ? [
+                const groups = item.type === 'media-grid' ? [
+                    {label:'Grid columns',current:String(item.columns ?? 'auto'),options:{4:'4 columns',5:'5 columns',6:'6 columns',auto:'Automatic'},
+                        apply(value) {
+                            if (value !== this.current) update(() => {
+                                if (value === 'auto') delete item.columns;
+                                else item.columns = Number(value);
+                            });
+                            blockNodes.get(item).querySelector('.handle').focus({preventScroll:true});
+                        }}
+                ] : item.type === 'columns' ? [
                     {label:'Column widths',current:item.layout,options:layouts,apply:value=>update(()=>{item.layout=value;})}
                 ] : item.type === 'image' ? [
                     {label:'Image style',current:item['image-style'] ?? 'plain',options:{plain:'Plain',card:'Card'},apply:value=>{
@@ -428,7 +507,7 @@
         }
         function beginNaming(section) {
             namingSection = section;
-            sectionName.setCustomValidity('');
+            fieldError(sectionName, '');
             sectionName.value = section?.name || '';
             find('#sb-naming-title').textContent = section ? 'Rename section' : 'Add section';
             nameForm.querySelector('[type=submit]').textContent = section ? 'Rename' : 'Add';
@@ -444,7 +523,7 @@
         }
         function commitName() {
             const value = sectionName.value.trim();
-            if (!value) { sectionName.setCustomValidity('Enter a section name.'); sectionName.reportValidity(); return false; }
+            if (!value) { fieldError(sectionName, 'Enter a section name.'); sectionName.focus(); return false; }
             const renaming = namingSection !== null;
             const section = renaming ? namingSection : createSection(value);
             if (renaming) section.name = value;
@@ -456,7 +535,7 @@
             } else jump(section);
             return true;
         }
-        sectionName.oninput = () => sectionName.setCustomValidity('');
+        sectionName.oninput = () => { if (sectionName.value.trim()) fieldError(sectionName, ''); };
         nameForm.onsubmit = event => { event.preventDefault(); commitName(); };
         find('[data-cancel]').onclick = closeNaming;
         nameDialog.oncancel = event => { event.preventDefault(); closeNaming(); };
@@ -506,6 +585,10 @@
                     row.append(img); displayImage(img,item.image);
                     return;
                 }
+                if (item.type === 'media-grid') {
+                    row.append(renderMediaGrid(item));
+                    return;
+                }
                 const field = document.createElement('textarea');
                 field.rows = 1; field.className = item.type; field.value = item.text;
                 field.style.textAlign = item['horizontal-align'] ?? 'left';
@@ -532,9 +615,8 @@
             add.setAttribute('aria-label','Add block to ' + (cellLabel || 'section ' + (si+1)));
             add.title = 'Add text or heading';
             addButtons.set(items,add);
-            const media = document.createElement('button');
-            media.type = 'button'; media.className = 'add-block'; media.textContent = 'Library media';
-            media.disabled = true; media.title = 'Library media insertion is planned';
+            const media = button('Media grid','add-block',() => update(() => items.push({type:'media-grid',titles:[]})));
+            media.hidden = !doc.collectionId;
             tools.append(add,button('Image','add-block',() => pickImage(section,items)),media);
             if (!cellLabel) {
                 const columns = button('Columns ▾','add-block',() => showMenu(columns,Object.entries(layouts).map(([layout,label])=>[label,()=>{
@@ -546,12 +628,63 @@
             }
             group.append(tools);
         }
+        function mediaGrids() {
+            return doc.sections.flatMap(section => leafItems(section).filter(block => block.type === 'media-grid')
+                .map((grid,index) => ({grid,label:section.name + ' · grid ' + (index+1)})));
+        }
+        function renderMediaGrid(item) {
+            const grid = document.createElement('div');
+            grid.className = 'media-grid' + (doc.artworkView === 'Thumbnail' ? ' thumbnail' : '');
+            if (item.columns) grid.style.gridTemplateColumns = 'repeat(' + item.columns + ', minmax(0,1fr))';
+            containerItems.set(grid,item.titles);
+            item.titles.forEach((title,index) => {
+                const member = members.get(title.itemId);
+                const label = member?.Name || title.name;
+                const card = dragHandle(label,{titleIndex:index,items:item.titles},trigger => {
+                    const actions = [];
+                    if (index > 0) actions.push(['Move earlier',() => update(() => move(item.titles,index,index-1))]);
+                    if (index+1 < item.titles.length) actions.push(['Move later',() => update(() => move(item.titles,index,index+1))]);
+                    for (const destination of mediaGrids().filter(entry => entry.grid !== item))
+                        actions.push(['Move to ' + destination.label,() => update(() => destination.grid.titles.push(item.titles.splice(index,1)[0]))]);
+                    if (actions.length) showMenu(trigger,actions);
+                });
+                card.className = 'media-title';
+                card.dataset.titleIndex = index;
+                const cover = document.createElement('span');
+                cover.className = 'media-cover';
+                const types = doc.artworkView === 'Thumbnail' ? ['Thumb','Backdrop','Primary'] : ['Primary','Thumb','Backdrop'];
+                const img = document.createElement('img');
+                img.alt = ''; img.draggable = false; img.loading = 'lazy';
+                function nextCover() {
+                    while (types.length) {
+                        const type = types.shift();
+                        const tag = type === 'Backdrop' ? member?.BackdropImageTags?.[0] : member?.ImageTags?.[type];
+                        if (tag) {
+                            img.src = ApiClient.getScaledImageUrl(member.Id,{type,tag,maxWidth:320,maxHeight:360});
+                            return;
+                        }
+                    }
+                    img.remove();
+                }
+                cover.append(img); img.onerror = nextCover; nextCover();
+                card.replaceChildren(cover,document.createTextNode(label));
+                grid.append(card);
+            });
+            const placed = new Set(mediaGrids().flatMap(entry => entry.grid.titles.map(title => title.itemId)));
+            const available = Array.from(members).filter(([key]) => !placed.has(key));
+            if (available.length) {
+                const add = button('Add title','add-block',() => showMenu(add,available.map(([,member]) =>
+                    [member.Name,() => update(() => item.titles.push(titleRef(member)))])));
+                grid.append(add);
+            }
+            return grid;
+        }
         function clearTarget() {
             if (drag?.target) drag.target.classList.remove('drop-before','drop-after');
             if (drag) drag.target = null;
         }
         function startDrag() {
-            const source = drag.el.closest(drag.itemIndex === undefined ? '.nav-row' : '.block');
+            const source = drag.titleIndex !== undefined ? drag.el : drag.el.closest(drag.itemIndex === undefined ? '.nav-row' : '.block');
             const rect = source.getBoundingClientRect();
             const ghost = source.cloneNode(true);
             ghost.classList.add('drag-ghost');
@@ -590,6 +723,17 @@
         function targetAt(event) {
             clearTarget();
             const hit = document.elementFromPoint(event.clientX, event.clientY);
+            if (drag.titleIndex !== undefined) {
+                const grid = hit?.closest('.media-grid');
+                if (!sections.contains(grid)) return;
+                const card = hit.closest('.media-title');
+                const after = card && event.clientX > card.getBoundingClientRect().left + card.offsetWidth/2;
+                drag.target = card || grid;
+                drag.toItems = containerItems.get(grid);
+                drag.toIndex = card ? Number(card.dataset.titleIndex) + Number(after) : drag.toItems.length;
+                drag.target.classList.add(after ? 'drop-after' : 'drop-before');
+                return;
+            }
             const isSection = drag.itemIndex === undefined;
             const group = hit?.closest(isSection ? '[data-nav-index]' : 'section[data-section]');
             if (!group || !(isSection ? nav : sections).contains(group)) return;
@@ -621,10 +765,10 @@
             if (drag.ghost) targetAt(event);
             const d = {...drag}; finishDrag();
             if (!d.ghost || !d.target) return;
-            const isSection = d.itemIndex === undefined;
+            const isSection = d.itemIndex === undefined && d.titleIndex === undefined;
             const from = isSection ? doc.sections : d.items;
             const to = isSection ? doc.sections : d.toItems;
-            const index = isSection ? d.sectionIndex : d.itemIndex;
+            const index = isSection ? d.sectionIndex : d.titleIndex ?? d.itemIndex;
             const destination = d.toIndex - Number(from === to && index < d.toIndex);
             if (from !== to || index !== destination)
                 update(() => to.splice(destination,0,from.splice(index,1)[0]));
@@ -641,54 +785,103 @@
                 if (!menu.hidden) hideMenu(true);
             }
         });
-        function discard() { return !dirty || window.confirm('Discard unsaved changes?'); }
+        function reconcileMembers(template) {
+            const placed = new Set();
+            let removed = 0;
+            for (const section of template.sections) {
+                for (const grid of leafItems(section).filter(item => item.type === 'media-grid')) {
+                    grid.titles = grid.titles.filter(title => {
+                        const key = guid(title.itemId);
+                        if (!members.has(key)) { removed++; return false; }
+                        placed.add(key);
+                        return true;
+                    });
+                }
+            }
+            const added = Array.from(members).filter(([key]) => !placed.has(key)).map(([,member]) => member);
+            if (added.length) {
+                const name = 'Newly Added Items';
+                let section = template.sections.find(s => s.name?.trim().toLowerCase() === name.toLowerCase());
+                if (!section) {
+                    section = {name, items:[{type:'heading1', text:name}]};
+                    template.sections.push(section);
+                }
+                let grid = section.items.find(item => item.type === 'media-grid');
+                if (!grid) {
+                    grid = {type:'media-grid', titles:[]};
+                    section.items.push(grid);
+                }
+                added.sort((a,b) => a.Name.localeCompare(b.Name, undefined, {numeric:true, sensitivity:'base'}));
+                grid.titles.push(...added.map(titleRef));
+            }
+            return {added:added.length, removed};
+        }
         function load(value, key, selectedIndex = 0) {
+            clearToast();
             if (id !== key) for (const path of imageCache.keys()) releaseImage(path);
             id = key; doc = value; dirty = false;
             for (const section of doc.sections) {
-                for (const item of leafItems(section)) if (item.type !== 'image') item['horizontal-align'] ??= 'left';
+                for (const item of leafItems(section)) if (types[item.type]) item['horizontal-align'] ??= 'left';
             }
-            closeNaming(); sectionName.setCustomValidity(''); activeSection = doc.sections[selectedIndex]; starterHeading = null;
+            closeNaming(); fieldError(sectionName, ''); activeSection = doc.sections[selectedIndex]; starterHeading = null;
+            clearRetry(); fieldError(name, ''); fieldError(author, '');
             name.value = doc.name; author.value = doc.author; status.textContent = '';
+            artwork.hidden = !doc.collectionId;
+            artwork.querySelector(doc.artworkView === 'Thumbnail' ? '[value="Thumbnail"]' : '[value="Poster"]').checked = true;
             render();
         }
-        function blank() {
-            const section = createSection('Overview');
-            load({name:'',author:'',sections:[section],revision:initialRevision},newId());
-            starterHeading = section.items[0];
-        }
-        name.oninput = () => { doc.name = name.value; changed(); };
-        author.oninput = () => { doc.author = author.value; changed(); };
-        find('[data-back]').onclick = event => {
-            if (busy || !discard()) event.preventDefault();
-            else dirty = false;
-        };
-        picker.onchange = async () => {
-            const previous = Array.from(picker.options).some(o=>o.value===id) ? id : '';
-            if (!discard()) { picker.value = previous; return; }
-            const key = picker.value;
-            setBusy(true);
-            try { if (key) load(await request('/'+key),key); else blank(); }
-            catch (e) { picker.value = previous; status.textContent = e.message; }
-            finally { setBusy(false); }
-        };
-        function templateLabel(template) {
-            return template.author?.trim() ? template.name + ' - by ' + template.author.trim() : template.name;
-        }
+        name.oninput = () => { doc.name = name.value; if (name.value.trim()) fieldError(name, ''); changed(); };
+        author.oninput = () => { doc.author = author.value; if (author.value.trim()) fieldError(author, ''); changed(); };
+        artwork.onchange = event => update(() => { doc.artworkView = event.target.value; });
         page.addEventListener('pageshow', async () => {
             document.addEventListener('pointerdown',dismissMenu);
             if (busy || dirty) return;
-            picker.replaceChildren(new Option('New template',''));
-            blank(); setBusy(true);
-            try { for (const t of await request('')) picker.add(new Option(templateLabel(t),t.id)); }
-            catch (e) { status.textContent = e.message; }
-            finally { setBusy(false); }
+            document.body.classList.add('collection-modal');
+            Object.defineProperties(session, {
+                dirty:{get:() => dirty, configurable:true},
+                busy:{get:() => busy, configurable:true}
+            });
+            setBusy(true);
+            try {
+                const key = guid(session.collection.Id);
+                const existing = await request('/'+key,undefined,true);
+                const changes = existing && reconcileMembers(existing);
+                load(existing || {name:session.collection.Name,author:'',collectionId:key,artworkView:'Poster',
+                    sections:[{name:'Header',items:[{type:'heading1',text:session.collection.Name}]},
+                        {name:'Titles',items:[{type:'media-grid',titles:Array.from(members.values(),titleRef)}]}]},key);
+                if (changes && (changes.added || changes.removed)) {
+                    dirty = true;
+                    status.textContent = changes.added + ' added, ' + changes.removed + ' removed. Save to keep these changes.';
+                    showToast(status.textContent);
+                }
+                if (!existing) starterHeading = doc.sections[0].items[0];
+                setBusy(false);
+            } catch (error) {
+                busy = false;
+                status.textContent = error.message + ' Close the editor and try again.';
+            }
         });
         save.onclick = async () => {
-            if (!name.value.trim()) { status.textContent = 'Enter a template name to save.'; name.focus(); return; }
-            if (!author.value.trim()) { status.textContent = 'Enter an author to save.'; author.focus(); return; }
+            clearToast();
+            clearRetry();
+            const invalid = [];
+            for (const [field, message] of [[name, 'Enter a template name.'], [author, 'Enter an author name.']]) {
+                fieldError(field, field.value.trim() ? '' : message);
+                if (!field.value.trim()) invalid.push({field, message});
+            }
+            if (invalid.length) {
+                const {field, message} = invalid[0];
+                field.focus({preventScroll:true});
+                field.scrollIntoView({block:'center'});
+                showToast('Collection wasn’t saved. ' + message, true);
+                return;
+            }
             const unnamed = doc.sections.find(section => !section.name?.trim());
-            if (unnamed) { status.textContent = 'Enter a name for each section to save.'; activate(unnamed); beginNaming(unnamed); return; }
+            if (unnamed) {
+                activate(unnamed); beginNaming(unnamed);
+                fieldError(sectionName, 'Collection wasn’t saved. Enter a section name.');
+                return;
+            }
             doc.author = author.value.trim();
             setBusy(true);
             try {
@@ -702,14 +895,16 @@
                 }
                 const saved = await request('/'+id,{method:'PUT',body});
                 for (const [,entry] of pending) delete entry.file;
-                let option = Array.from(picker.options).find(o=>o.value===id);
-                if (!option) { option = new Option('',id); picker.add(option); }
-                option.text = templateLabel(saved); picker.value = id;
-                load(saved,id,doc.sections.indexOf(activeSection)); status.textContent = 'Template saved.';
-            } catch (e) { status.textContent = e.message; }
+                load(saved,id,doc.sections.indexOf(activeSection));
+                showToast('Collection saved.');
+            } catch (e) {
+                saveError.textContent = 'Couldn’t save the collection. ' + (e.validationMessage || 'Try again.');
+                save.textContent = 'Retry';
+            }
             finally { setBusy(false); }
         };
-        page.addEventListener('pagehide', () => { if (deleteDialog.open) deleteDialog.close(); closeNaming(); document.removeEventListener('pointerdown',dismissMenu); hideMenu(false); finishDrag(); });
+        page.addEventListener('pagehide', () => { clearToast(); if (deleteDialog.open) deleteDialog.close(); closeNaming(); document.removeEventListener('pointerdown',dismissMenu); hideMenu(false); finishDrag(); });
+        page.dispatchEvent(new Event('pageshow'));
     })();
     </script>
 </div>

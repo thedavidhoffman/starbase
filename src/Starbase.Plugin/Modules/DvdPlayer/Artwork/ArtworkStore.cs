@@ -2,7 +2,6 @@ using Starbase.Plugin.Modules.DvdPlayer.Library;
 using System.Text.Json;
 using System.Security.Cryptography;
 using MediaBrowser.Common.Configuration;
-using Microsoft.Extensions.Hosting;
 using Starbase.Plugin.Modules.DvdPlayer.Import;
 
 namespace Starbase.Plugin.Modules.DvdPlayer.Artwork;
@@ -15,21 +14,66 @@ public sealed class ArtworkSettings
     public Dictionary<string, DateTimeOffset> Retired { get; set; } = [];
 }
 
-public sealed class ArtworkStore(ImportPaths paths, LibraryStore libraries, IApplicationPaths applicationPaths, OperationLog log) : BackgroundService
+public sealed class ArtworkStore(ImportPaths paths, LibraryStore libraries, IApplicationPaths applicationPaths, OperationLog log)
 {
     private readonly object gate = new();
     private string Root => Path.Combine(paths.Root, "artwork");
-    private string SettingsPath => Path.Combine(Root, "artwork.json");
     private static readonly Lazy<string> DefaultTag = new(() =>
     {
         using var source = typeof(Plugin).Assembly.GetManifestResourceStream("Starbase.Plugin.Modules.DvdPlayer.Assets.default-library.png")
             ?? throw new InvalidOperationException("Default artwork is missing.");
         return "default-" + Convert.ToHexString(SHA256.HashData(source)).ToLowerInvariant();
     });
-    private ArtworkSettings Read() => File.Exists(SettingsPath)
-        ? JsonSerializer.Deserialize<ArtworkSettings>(File.ReadAllText(SettingsPath), LibraryStore.Json)
-            ?? throw new InvalidDataException("Artwork settings are empty.") : new();
-    private void Save(ArtworkSettings value) => LibraryStore.AtomicJson(SettingsPath, value);
+    private ArtworkSettings Read()
+    {
+        using var db = paths.Database.Open();
+        using var tx = db.BeginTransaction(deferred: true);
+        using var home = db.Sql("SELECT value FROM settings WHERE feature='dvd' AND setting='home_artwork_path'", tx);
+        var value = new ArtworkSettings { Home = home.ExecuteScalar() as string };
+        using var cmd = db.Sql("SELECT library_id,artwork_path FROM dvd_libraries WHERE artwork_path IS NOT NULL", tx);
+        using var row = cmd.ExecuteReader();
+        while (row.Read()) value.Libraries.Add(row.GetGuid(0), row.GetString(1));
+        row.Close();
+        using var jobs = db.Sql("SELECT payload FROM dvd_pending_cleanup WHERE kind='artwork'", tx);
+        using var payloads = jobs.ExecuteReader();
+        while (payloads.Read())
+        {
+            using var job = JsonDocument.Parse(payloads.GetString(0));
+            value.Retired[job.RootElement.GetProperty("path").GetString()!] = job.RootElement.GetProperty("retired").GetDateTimeOffset();
+        }
+        return value;
+    }
+    private void Save(ArtworkSettings value)
+    {
+        using var db = paths.Database.Open();
+        using var tx = db.BeginTransaction();
+        if (value.Home is null)
+            db.Run("DELETE FROM settings WHERE feature='dvd' AND setting='home_artwork_path'", tx);
+        else
+            db.Run("""
+                INSERT INTO settings (feature,setting,value,type) VALUES ('dvd','home_artwork_path',$p0,'text')
+                ON CONFLICT(feature,setting) DO UPDATE SET value=excluded.value
+                """, tx, value.Home);
+        db.Run("UPDATE dvd_libraries SET artwork_path=NULL WHERE artwork_path IS NOT NULL", tx);
+        foreach (var item in value.Libraries)
+            if (db.Run("UPDATE dvd_libraries SET artwork_path=$p1 WHERE library_id=$p0", tx, item.Key, item.Value) != 1)
+                throw new IOException("The artwork library was removed.");
+        foreach (var entry in value.Retired)
+            DvdDatabase.Queue(db, tx, "artwork", entry.Key, entry.Value.AddHours(1), new { path = entry.Key, retired = entry.Value });
+        tx.Commit();
+        if (value.Retired.Count != 0) paths.Database.Wake();
+    }
+    internal void Retire(string path)
+    {
+        lock (gate)
+        {
+            var state = Read();
+            if (state.Home == path || state.Libraries.ContainsValue(path)) return;
+            string file = Resolve(path);
+            ImportPaths.RejectReparseAncestors(file, paths.Root);
+            if (File.Exists(file)) File.Delete(file);
+        }
+    }
     private string Resolve(string relative)
     {
         string full = Path.GetFullPath(Path.Combine(Root, relative));
@@ -123,12 +167,6 @@ public sealed class ArtworkStore(ImportPaths paths, LibraryStore libraries, IApp
             string parent = Path.Combine(Root, "libraries");
             ImportPaths.RejectReparseAncestors(parent, paths.Root);
             GeneratedTrash.Detach(paths.Root, Path.Combine(parent, id.ToString("D")), "artwork", id);
-            var settings = Read();
-            settings.Libraries.Remove(id);
-            string prefix = $"libraries/{id:D}/";
-            foreach (string key in settings.Retired.Keys.Where(k => k.Replace('\\', '/').StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToArray())
-                settings.Retired.Remove(key);
-            Save(settings);
         }
         GeneratedTrash.Purge(paths.Root, "artwork", id);
     }
@@ -165,30 +203,6 @@ public sealed class ArtworkStore(ImportPaths paths, LibraryStore libraries, IApp
             }
             // Persist retirement before attempting cleanup, including across server restarts.
             if (changed) Save(settings);
-            foreach (var item in settings.Retired.ToArray())
-            {
-                if (DateTimeOffset.UtcNow - item.Value < TimeSpan.FromHours(1)) continue;
-                if (item.Key == settings.Home || settings.Libraries.ContainsValue(item.Key)) continue;
-                string file = Resolve(item.Key);
-                try
-                {
-                    File.Delete(file);
-                    string folder = Path.GetDirectoryName(file)!;
-                    if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
-                    settings.Retired.Remove(item.Key); changed = true;
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { log.Write("WARN", "Artwork cleanup will retry: " + e.Message); }
-            }
-            if (changed) Save(settings);
         }
-    }
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
-        do
-        {
-            try { Reconcile(); }
-            catch (Exception e) { log.Write("WARN", "Artwork maintenance will retry: " + e.Message); }
-        } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 }

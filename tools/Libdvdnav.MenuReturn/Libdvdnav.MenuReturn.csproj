@@ -4,8 +4,9 @@
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../src/Starbase.Dvd.NativeHost/Native.cs" Link="Native.cs" />
-    <Compile Include="../../src/Starbase.Dvd.Core/NavReader.cs" Link="NavReader.cs" />
-    <Compile Include="../../src/Starbase.Dvd.Core/Models.cs" Link="Models.cs" />
+    <Compile Include="../../src/Starbase.Dvd.NativeHost/Navigation/Native.cs" Link="Native.cs" />
+    <Compile Include="../../src/Starbase.Dvd.Core/Disc/NavReader.cs" Link="NavReader.cs" />
+    <Compile Include="../../src/Starbase.Dvd.Core/DvdSchemaVersion.cs" Link="DvdSchemaVersion.cs" />
+    <Compile Include="../../src/Starbase.Dvd.Core/Disc/Models.cs" Link="Models.cs" />
   </ItemGroup>
 </Project>

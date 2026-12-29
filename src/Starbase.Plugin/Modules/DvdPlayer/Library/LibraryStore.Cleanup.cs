@@ -30,43 +30,70 @@ public sealed partial class LibraryStore
         }
     }
 
-    internal void DeleteLibraryData(Guid libraryId)
+    internal void DeleteLibraryData(LibraryDeletion job)
     {
-        LibraryDeletion? job;
         lock (DvdGenerationPins.Gate)
         lock (_gate)
         {
-            var catalog = Current().Copy();
-            job = catalog.PendingDeletions.SingleOrDefault(d => d.LibraryId == libraryId);
-            if (job is null) return;
-            if (catalog.Libraries.Any(l => l.Id == libraryId)) throw new IOException("Removed library is referenced again; cleanup deferred.");
-            var retained = catalog.Libraries.SelectMany(l => l.Discs).ToArray();
-            foreach (Guid id in job.DiscIds)
+            if (Current().Libraries.Any(l => l.Id == job.LibraryId)) throw new IOException("Library exists.");
+            foreach (var disc in job.DiscIds)
             {
-                if (retained.Any(d => d.Id == id)) continue;
-                if (DvdGenerationPins.ContainsDisc(id)) throw new IOException("Disc is still in use; cleanup deferred.");
-                DetachGenerated("discs", id);
+                if (FindDisc(disc) != null) continue;
+                if (DvdGenerationPins.ContainsDisc(disc)) throw new IOException("Disc still in use.");
+                DetachGenerated("discs", disc);
             }
-            foreach (Guid id in job.MetadataIds)
-                if (!retained.Any(d => d.MetadataId == id)) DetachGenerated("metadata", id);
+            foreach (var title in job.MetadataIds)
+                if (!Current().Libraries.Any(l => l.Discs.Any(d => d.MetadataId == title))) DetachGenerated("metadata", title);
         }
-        // The persisted job remains until every trash directory has been removed.
-        foreach (Guid id in job.DiscIds) GeneratedTrash.Purge(paths.Root, "discs", id);
-        foreach (Guid id in job.MetadataIds) GeneratedTrash.Purge(paths.Root, "metadata", id);
+        foreach (var disc in job.DiscIds) GeneratedTrash.Purge(paths.Root, "discs", disc);
+        foreach (var title in job.MetadataIds) GeneratedTrash.Purge(paths.Root, "metadata", title);
+    }
+    internal void RetireGeneration(Guid disc, Guid generation)
+    {
+        lock (DvdGenerationPins.Gate)
+        lock (_gate)
+        {
+            if (DvdGenerationPins.Find(disc.ToString(), generation.ToString("N")) != null)
+                throw new IOException("Generation in use.");
+            using var db = Database.Open();
+            using var active = db.Sql("SELECT is_active FROM dvd_manifests WHERE generation_id=$p0 AND disc_id=$p1", null, generation, disc);
+            if (active.ExecuteScalar() is long flag && flag != 0) return;
+            string directory = Path.Combine(paths.Root, "discs", disc.ToString("N"), generation.ToString("N"));
+            ImportPaths.RejectReparseAncestors(Path.GetDirectoryName(directory)!, paths.Root);
+            ImportPaths.DeleteOwnedDirectory(directory, paths.Root);
+            db.Run("DELETE FROM dvd_manifests WHERE generation_id=$p0 AND disc_id=$p1 AND is_active=0", null, generation, disc);
+        }
     }
 
-    // Called only after artwork AND generated disc/metadata cleanup succeed.
-    // Until then the job survives restart and each half can retry independently.
-    internal void CompleteDeletion(Guid libraryId)
+    internal void RecoverOrphanTitles()
     {
         lock (_gate)
         {
-            var catalog = Current().Copy();
-            catalog.PendingDeletions.RemoveAll(d => d.LibraryId == libraryId);
-            AtomicJson(CatalogPath, catalog); _cached = null;
+            var parent = Path.Combine(paths.Root, "metadata");
+            if (_metadataUsers.Count != 0 || !Directory.Exists(parent)) return;
+            ImportPaths.RejectReparseAncestors(parent, paths.Root);
+            var active = Current().Libraries.SelectMany(l => l.Discs).Select(d => d.MetadataId).ToHashSet();
+            using var db = Database.Open();
+            using var tx = db.BeginTransaction();
+            foreach (var folder in Directory.EnumerateDirectories(parent))
+                if (Guid.TryParseExact(Path.GetFileName(folder), "N", out var id) && !active.Contains(id))
+                    DvdDatabase.Queue(db, tx, "title", id.ToString(), DateTimeOffset.UtcNow.AddHours(1), new { id });
+            tx.Commit();
         }
     }
 
+    internal void RetireTitle(Guid id)
+    {
+        lock (_gate)
+        {
+            if (Current().Libraries.Any(l => l.Discs.Any(d => d.MetadataId == id))) return;
+            if (_metadataUsers.Count != 0) throw new IOException("Metadata identification in progress.");
+            DetachGenerated("metadata", id);
+            using var db = Database.Open();
+            db.Run("DELETE FROM dvd_titles WHERE title_id=$p0 AND NOT EXISTS(SELECT 1 FROM dvd_discs WHERE title_id=$p0)", null, id);
+        }
+        GeneratedTrash.Purge(paths.Root, "metadata", id);
+    }
     private void DetachGenerated(string category, Guid id)
     {
         string parent = Path.Combine(paths.Root, category);
@@ -90,37 +117,4 @@ public sealed partial class LibraryStore
         }
     }
 
-    internal void ReconcileRetiredMetadata(DateTimeOffset now)
-    {
-        string parent = Path.Combine(paths.Root, "metadata");
-        ImportPaths.RejectReparseAncestors(parent, paths.Root);
-        var candidates = Directory.Exists(parent) ? Directory.GetDirectories(parent)
-            .Select(Path.GetFileName).Select(n => Guid.TryParseExact(n, "N", out var id) ? id : Guid.Empty)
-            .Where(id => id != Guid.Empty).ToArray() : [];
-        Guid[] retired;
-        lock (_gate)
-        {
-            // Writers can create metadata before attaching its catalog reference.
-            // Keep this check and detachment under the same lease-registration lock.
-            if (_metadataUsers.Count != 0) return;
-            var catalog = Current().Copy();
-            var referenced = catalog.Libraries.SelectMany(l => l.Discs).Where(d => d.MetadataId.HasValue)
-                .Select(d => d.MetadataId!.Value).ToHashSet();
-            bool changed = false;
-            foreach (var id in candidates)
-                if (!referenced.Contains(id)) changed |= catalog.RetiredMetadata.TryAdd(id, now);
-            foreach (var id in referenced) changed |= catalog.RetiredMetadata.Remove(id);
-            // Persist retirement before any move so crash recovery retains the grace period.
-            if (changed) { AtomicJson(CatalogPath, catalog); _cached = null; }
-            retired = catalog.RetiredMetadata.Where(p => now - p.Value >= TimeSpan.FromHours(1)).Select(p => p.Key).ToArray();
-            foreach (var id in retired) DetachGenerated("metadata", id);
-        }
-        foreach (var id in retired) GeneratedTrash.Purge(paths.Root, "metadata", id);
-        if (retired.Length > 0) lock (_gate)
-        {
-            var catalog = Current().Copy();
-            foreach (var id in retired) catalog.RetiredMetadata.Remove(id);
-            AtomicJson(CatalogPath, catalog); _cached = null;
-        }
-    }
 }

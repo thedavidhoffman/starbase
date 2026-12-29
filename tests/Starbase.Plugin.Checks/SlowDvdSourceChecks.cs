@@ -36,6 +36,9 @@ internal static class SlowDvdSourceChecks
             var location = new SlowFolder(root, entered, release);
             var stamp = location.ReadStamp();
             var manifest = JsonSerializer.SerializeToElement(new { disc = new { sourceBytes = stamp.Bytes } });
+            var libraries = services.GetRequiredService<LibraryStore>();
+            var libraryId = libraries.FindDisc(Guid.Parse(iso.DiscId))!.Value.Library.Id;
+            libraries.Update(c => c.Libraries.Single(l => l.Id == libraryId).Discs.Add(new() { Id = id, RelativePath = root }));
             var folder = new DvdDisc(id.ToString(), "Slow folder", root, stamp.ModifiedUtc, true, "folder", manifest, _ => null)
             { Source = location, SourceFingerprint = stamp.Fingerprint };
             bookmarks.Claim(user, id, session, playback, false);

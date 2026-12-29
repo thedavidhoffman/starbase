@@ -11,7 +11,7 @@ data; no title-specific rules or rectangle-size heuristics are used.
   "up": 7, "down": 7, "left": 7, "right": 7, "autoAction": true }
 ```
 
-This is an additive change to `starfin-dvd-session/1`. Existing IDs, directional
+This is an additive change to `starbase-dvd-session/1`. Existing IDs, directional
 links, rectangles and the `button` command remain unchanged. The helper already
 supplies the flag; the plugin previously omitted it from the client projection.
 No rescan is needed. This is distinct from timed/forced button activation, which

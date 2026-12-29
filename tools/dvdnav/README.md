@@ -30,9 +30,8 @@ unchanged. Missing/outdated helpers, short reads and conversion failures fail th
 scan without replacing previously published assets. Cancellation stops the helper
 before scratch cleanup. Replace the complete `dvdnav/` folder when upgrading.
 
-The native-reader change in 0.1.45 preserved the media processing profile.
-The subsequent menu-selection revision increments that profile to `/2`: the next
-scan regenerates older assets, while scans already using `/2` remain cached.
+The current [menu processing profile](../../docs/menu-highlights.md) is version 1.
+A scan regenerates assets when their recorded profile differs from the current one.
 
 Pre-encoding retains all cells with interactive NAV snapshots plus noninteractive
 cells of at least three seconds in those same menu program chains. Membership is
@@ -51,10 +50,13 @@ version 1: 480 explicit little-endian bytes, disc identity, logical VM fields,
 rebased counter ages and an integrity checksum. It contains no native pointers.
 Any incompatible format/library change must bump this ABI and reject old data.
 
+The native helper calls `starbase_checkpoint_version`, `starbase_checkpoint_disc_id`,
+`starbase_checkpoint_save`, and `starbase_checkpoint_restore`.
+
 `scripts/Build-DvdCheckpoint.ps1` prepares the locked native dependencies and
 Zig 0.14.1 automatically. Downloads, extracted development packages, and Zig live
 under `tools/.generated/`; native compilation outputs live under
-`artifacts/build/native-checkpoint/win-x64`. `STARFIN_ZIG` optionally overrides the
+`artifacts/build/native-checkpoint/win-x64`. `STARBASE_ZIG` optionally overrides the
 compiler path and must identify version 0.14.1. Linux packaging restores shared
 sources independently, without requiring a prepared Windows runtime.
 No compiler is required on an end user's server. The package script

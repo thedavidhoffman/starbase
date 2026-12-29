@@ -1,4 +1,4 @@
-param([string]$ZigPath = $env:STARFIN_ZIG, [switch]$IncludeTests)
+param([string]$ZigPath = $env:STARBASE_ZIG, [switch]$IncludeTests)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $ZigPath = & (Join-Path $PSScriptRoot 'Prepare-Zig.ps1') -ZigPath $ZigPath
@@ -11,7 +11,7 @@ try {
     & $ZigPath cc -target x86_64-windows-gnu -O2 -municode (Join-Path $repo 'tools/process-guard/process-guard.c') -o (Join-Path $output 'dvd-process-guard.exe')
     if ($LASTEXITCODE -ne 0) { throw 'Process supervisor build failed.' }
     if ($IncludeTests) {
-        & $ZigPath cc -target x86_64-windows-gnu -O2 -municode -DSTARFIN_GUARD_TEST_STARTUP (Join-Path $repo 'tools/process-guard/process-guard.c') -o (Join-Path $output 'dvd-process-guard-startup-test.exe')
+        & $ZigPath cc -target x86_64-windows-gnu -O2 -municode -DSTARBASE_GUARD_TEST_STARTUP (Join-Path $repo 'tools/process-guard/process-guard.c') -o (Join-Path $output 'dvd-process-guard-startup-test.exe')
         if ($LASTEXITCODE -ne 0) { throw 'Startup containment test supervisor build failed.' }
     }
 } finally { $env:ZIG_LOCAL_CACHE_DIR = $oldLocal; $env:ZIG_GLOBAL_CACHE_DIR = $oldGlobal }

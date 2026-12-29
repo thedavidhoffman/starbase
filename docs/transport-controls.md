@@ -34,7 +34,7 @@ playback on Roku remains outstanding.
 
 ## Detection and availability
 
-The session schema remains `starfin-dvd-session/1`. This source change adds:
+The session schema remains `starbase-dvd-session/1`. This source change adds:
 
 ```json
 {
@@ -261,9 +261,8 @@ Ordinary menu browsing does not erase progress. Actual client EOF still uses
 When completed content naturally reaches an interactive menu or DVD stop, its
 bookmark is cleared. A client-requested return to a menu keeps it.
 
-Bookmarks live in `data/starbase/dvd-player/bookmarks/{userId}/{discId}.json`. They survive
-server restarts and rescans of unchanged ISOs. Removed-library/disc bookmarks are
-cleaned by background library maintenance. Changed-source, corrupt and
+The `dvd_bookmarks` table in `data/starbase/starbase.db` stores one checkpoint per user and disc. They survive
+server restarts and rescans of unchanged ISOs. Removing a disc or its library deletes the corresponding bookmarks in the same transaction. Changed-source, corrupt and
 incompatible native checkpoints are not offered for resume. The latest started
 playback for a user/disc owns updates; delayed reports from other sessions cannot
 overwrite or clear it.

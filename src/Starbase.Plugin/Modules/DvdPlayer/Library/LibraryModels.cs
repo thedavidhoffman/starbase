@@ -7,7 +7,7 @@ public sealed record LibraryDefinition(Guid Id, string Path)
 
 public sealed class LibraryCatalog
 {
-    public string SchemaVersion { get; set; } = "starfin-dvd-libraries/1";
+    public string SchemaVersion { get; set; } = "starbase-dvd-libraries/1";
     public List<LibraryRecord> Libraries { get; set; } = [];
     public List<LibraryDeletion> PendingDeletions { get; set; } = [];
     public Dictionary<Guid, DateTimeOffset> RetiredMetadata { get; set; } = [];
@@ -39,9 +39,9 @@ public sealed class LibraryRecord
     }
 }
 
-public sealed class DiscRecord
+public sealed record DiscRecord
 {
-    internal DiscRecord Copy() => (DiscRecord)MemberwiseClone();
+    internal DiscRecord Copy() => this with { };
     public Guid Id { get; set; }
     public string Name { get; set; } = "";
     public string RelativePath { get; set; } = "";

@@ -1,6 +1,6 @@
 # Return to last menu — 0.1.27
 
-Adds `returnToLastMenu` to `starfin-dvd-session/1`. This is separate from `menu`,
+Adds `returnToLastMenu` to `starbase-dvd-session/1`. This is separate from `menu`,
 which continues to request authored Root Menu with Title Menu fallback.
 
 ## Behavior

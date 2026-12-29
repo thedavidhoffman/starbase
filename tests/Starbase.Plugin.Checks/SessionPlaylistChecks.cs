@@ -43,7 +43,7 @@ static class SessionPlaylistChecks
 
     private static void MediaReadReleasesPinWithoutChangingSource()
     {
-        string directory = Path.Combine(Path.GetTempPath(), "starfin-playlist-check-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), "starbase-playlist-check-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {

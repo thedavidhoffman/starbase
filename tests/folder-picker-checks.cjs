@@ -71,9 +71,9 @@ const server = require('./config-preview.cjs');
         await page.locator('#libraryUnmatched').uncheck();
         await page.locator('#librarySearch').fill('Raiders');
         check(await page.locator('.sf-card').count() === 1, 'Search filters by title');
-        await page.locator('#starfinAboutTab').click();
-        check(await page.locator('#starfinComponents').innerText().then(t => t.includes('9.0.2')), 'About displays FFmpeg release version');
-        await page.locator('#starfinLibrariesTab').click();
+        await page.locator('#starbaseAboutTab').click();
+        check(await page.locator('#starbaseComponents').innerText().then(t => t.includes('9.0.2')), 'About displays FFmpeg release version');
+        await page.locator('#starbaseLibrariesTab').click();
         // Use the real page code with a long catalog, not a DOM implementation double.
         await page.evaluate(() => {
             const original = fixture.catalog.libraries[0].discs[0];

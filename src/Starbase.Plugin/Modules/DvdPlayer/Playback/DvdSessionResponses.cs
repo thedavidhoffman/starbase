@@ -1,3 +1,4 @@
+using Starbase.Dvd;
 using Starbase.Plugin.Modules.DvdPlayer.Artwork;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -42,7 +43,7 @@ public sealed partial class DvdSessionManager
         public static object Build(Session s)
         {
             string route = $"{s.Disc.Route}/Sessions/{s.Id:D}";
-            return new { schemaVersion = "starfin-dvd-session/1", sessionId = s.Id, revision = s.Revision, state = s.State, error = s.Error, errorCode = s.ErrorCode,
+            return new { schemaVersion = DvdSchemaVersion.SessionV1, sessionId = s.Id, revision = s.Revision, state = s.State, error = s.Error, errorCode = s.ErrorCode,
                 serverTimeUtc = DateTimeOffset.UtcNow,
                 filter = new { selectedId = s.SelectedFilter, appliedId = s.AppliedFilter, pending = s.SelectedFilter != (s.AppliedFilter ?? "none"), playbackId = s.Playback, appliesFromSeconds = s.FilterPosition },
                 filterChange = JsonSerializer.SerializeToElement(s.LastFilterChange is { } change
@@ -53,7 +54,7 @@ public sealed partial class DvdSessionManager
                 statusPath = route, commandPath = route + "/Commands", heartbeatPath = route + "/Heartbeat", stopPath = route,
                 heartbeatIntervalSeconds = 30, idleTimeoutSeconds = 120, paused = s.Paused,
                 capabilities = new { canPause = true, canSeek = false, canResume = s.UserId != Guid.Empty, subtitles = true, angleSwitching = false, dvdMenu = true,
-                    transportVersion = 1, menuSynchronization = true, filterSelection = true, returnToLastMenu = true, previous = false, next = false, chapterSelection = false, titleTimeline = true, titleTimelineVersion = 2 },
+                    transportVersion = 1, menuSynchronization = true, filterSelection = true, returnToLastMenu = true, previous = false, next = false, chapterSelection = false, titleTimeline = true, titleTimelineVersion = 1 },
                 transport = new { canPause = s.Playback != null && s.State is ("playing" or "awaitingCompletion"),
                     canRequestMenu = s.State is "menu" or "playing" or "awaitingCompletion" or "still",
                     canReturnToLastMenu = s.State is "menu" or "playing" or "awaitingCompletion" or "still",

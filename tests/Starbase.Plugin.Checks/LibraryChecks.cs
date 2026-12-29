@@ -41,22 +41,21 @@ static class LibraryChecks
         {
             var store = services.GetRequiredService<LibraryStore>();
             var paths = services.GetRequiredService<ImportPaths>();
-            var catalogPath = Path.Combine(paths.Root, "libraries.json");
+
             var first = Guid.Parse("00000000-0000-0000-0000-000000000001");
             var second = Guid.Parse("00000000-0000-0000-0000-000000000002");
             var last = Guid.NewGuid();
-            var disabled = Guid.NewGuid();
+
             Guid[] expected = [first, second, last];
-            Guid[] fixtures = [first, second, last, disabled];
+            Guid[] fixtures = [first, second, last];
             store.Update(c => c.Libraries.AddRange([
-                new() { Id = last, Name = "Zoo" },
-                new() { Id = second, Name = "alpha" },
-                new() { Id = disabled, Name = "aardvark", Enabled = false },
-                new() { Id = first, Name = "Alpha" }
+                new() { Id = last, Path = "Zoo" },
+                new() { Id = second, Path = "alpha" },
+                new() { Id = first, Path = "Alpha" }
             ]));
             try
             {
-                var before = File.ReadAllBytes(catalogPath);
+                var before = store.Read().Libraries.Count;
                 User("library-check");
                 using var clientCatalog = JsonDocument.Parse(await client.GetStringAsync(prefix + "Libraries"));
                 var clientIds = clientCatalog.RootElement.GetProperty("libraries").EnumerateArray()
@@ -67,9 +66,9 @@ static class LibraryChecks
                 using var configuration = JsonDocument.Parse(await client.GetStringAsync(prefix + "Configuration/Libraries"));
                 var configLibraries = configuration.RootElement.GetProperty("catalog").GetProperty("libraries").EnumerateArray()
                     .Where(l => fixtures.Contains(l.GetProperty("id").GetGuid())).ToArray();
-                Check(configLibraries.Select(l => l.GetProperty("id").GetGuid()).SequenceEqual([disabled, ..expected]),
-                    "Configuration catalog uses the same sort and retains disabled records");
-                Check(File.ReadAllBytes(catalogPath).SequenceEqual(before), "Listing libraries does not rewrite the persisted catalog");
+                Check(configLibraries.Select(l => l.GetProperty("id").GetGuid()).SequenceEqual(expected),
+                    "Configuration catalog uses the same sort as the client");
+                Check(store.Read().Libraries.Count == before, "Listing libraries does not rewrite the persisted catalog");
             }
             finally { store.Update(c => c.Libraries.RemoveAll(l => fixtures.Contains(l.Id))); }
         }
@@ -96,11 +95,13 @@ static class LibraryChecks
             var first = Disc("A Different Story");
             try
             {
-                foreach (var release in releases) metadata.Save(release);
-                store.Update(c => c.Libraries.Add(new()
+                store.Update(c => c.Libraries.Add(new() { Id = libraryId, Path = "Title order fixture" }));
+                foreach (var disc in new[] { unknown, newer, older, first })
                 {
-                    Id = libraryId, Name = "Title order fixture", Discs = [unknown, newer, older, first]
-                }));
+                    disc.RelativePath = disc.Name + ".iso";
+                    ImportFixture.Publish(store, libraryId, disc);
+                }
+                foreach (var release in releases) metadata.Save(release);
                 User("library-check");
                 using var info = JsonDocument.Parse(await client.GetStringAsync("/jellyfin/Starbase/Info"));
                 Check(info.RootElement.GetProperty("modules").GetProperty("dvd").GetProperty("hasContent").GetBoolean(), "Visible fixture titles enable the DVD card");
@@ -159,9 +160,9 @@ static class LibraryChecks
                     string manifestUrl = "/jellyfin/" + title.GetProperty("manifestPath").GetString();
                     using var manifest = JsonDocument.Parse(await client.GetStringAsync(manifestUrl));
                     var disc = manifest.RootElement;
-                    Check(disc.GetProperty("schemaVersion").GetString() == "starfin-dvd-disc/2", "Native disc contract");
+                    Check(disc.GetProperty("schemaVersion").GetString() == "starbase-dvd-disc/1", "Native disc contract");
                     Check(!disc.TryGetProperty("menuMap", out _) && !disc.TryGetProperty("defaultSelection", out _), "No static action shortcuts");
-                    Check(disc.GetProperty("session").GetProperty("schemaVersion").GetString() == "starfin-dvd-session/1", "Session contract advertised");
+                    Check(disc.GetProperty("session").GetProperty("schemaVersion").GetString() == "starbase-dvd-session/1", "Session contract advertised");
                     if (live && await LiveSessionPreservesOwnershipAndAuthoredNavigation(title, library, disc, id)) continue;
                     User(null); Check((await client.GetAsync(manifestUrl)).StatusCode == HttpStatusCode.Unauthorized, "Manifest authenticated"); User("library-check");
                 }

@@ -1,3 +1,4 @@
+using Starbase.Dvd;
 using Starbase.Plugin.Modules.DvdPlayer.Artwork;
 using Starbase.Plugin.Modules.DvdPlayer.Library;
 using Starbase.Plugin.Modules.DvdPlayer.Metadata;
@@ -17,7 +18,7 @@ public sealed class LibraryController(ScannedDiscProvider provider, DvdPlaybackS
     [HttpGet("Libraries")]
     public IActionResult Libraries() => new JsonResult(new
     {
-        schemaVersion = "starfin-dvd-library-catalog/1",
+        schemaVersion = DvdSchemaVersion.LibraryCatalogV1,
         artworkPath = artwork.Get(null).ImagePath,
         libraries = provider.Catalog().LibrariesByName().Where(l => l.Enabled).Select(l => new
         {
@@ -95,7 +96,7 @@ public sealed class LibraryController(ScannedDiscProvider provider, DvdPlaybackS
         manifest["playbackAvailable"] = sessions?.Available == true && playback.IsAvailable(disc);
         manifest["session"] = new JsonObject
         {
-            ["schemaVersion"] = "starfin-dvd-session/1", ["startPath"] = $"{disc.Route}/Sessions",
+            ["schemaVersion"] = DvdSchemaVersion.SessionV1, ["startPath"] = $"{disc.Route}/Sessions",
             ["supportsChapterStart"] = false, ["supportsAudioSelection"] = true,
             // DVD-menu-selected overlays are burned into video; this does not
             // advertise an independent client subtitle picker.

@@ -1,4 +1,4 @@
-param([string]$ZigPath = $env:STARFIN_ZIG)
+param([string]$ZigPath = $env:STARBASE_ZIG)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $ZigPath = & (Join-Path $PSScriptRoot 'Prepare-Zig.ps1') -ZigPath $ZigPath

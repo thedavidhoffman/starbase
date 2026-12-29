@@ -12,13 +12,11 @@ public sealed class DvdBookmarkStore(ImportPaths paths, OperationLog log)
 {
     private readonly object gate = new();
     private readonly Dictionary<(Guid User, Guid Disc), (Guid Session, Guid Playback)> writers = [];
-    private string Root => Path.Combine(paths.Root, "bookmarks");
     private sealed record Bookmark(int Version, long SourceModifiedTicks, long SourceBytes,
         DvdResumeSummary Summary, JsonElement Checkpoint, string? SourceFingerprint = null);
     public static Guid UserId(ClaimsPrincipal principal) =>
         Guid.TryParse(principal.FindFirst("Jellyfin-UserId")?.Value, out var id) ? id : Guid.Empty;
 
-    private string PathFor(Guid user, Guid disc) => Path.Combine(Root, user.ToString("N"), disc.ToString("N") + ".json");
     private static bool ValidCheckpoint(JsonElement checkpoint)
     {
         static bool Native(JsonElement element)
@@ -41,18 +39,23 @@ public sealed class DvdBookmarkStore(ImportPaths paths, OperationLog log)
     private Bookmark? Read(Guid user, DvdDisc? disc, Lazy<DvdSourceStamp>? observation = null)
     {
         if (user == Guid.Empty || disc is null || !disc.SourceCurrent || !Guid.TryParse(disc.DiscId, out var id)) return null;
-        string path = PathFor(user, id);
         try
         {
-            if (!File.Exists(path)) return null;
+            using var db = paths.Database.Open();
+            using var exists = db.Sql("SELECT 1 FROM dvd_bookmarks WHERE user_id=$p0 AND disc_id=$p1", null, user, id);
+            if (exists.ExecuteScalar() == null) return null;
+            // Source validation can block on a network share. Read the current checkpoint after it completes.
             var source = observation?.Value ?? disc.ReadSourceStamp();
-            Bookmark? bookmark;
-            lock (gate)
-            {
-                var file = new FileInfo(path);
-                if (!file.Exists || file.Length > 16384) return null;
-                bookmark = JsonSerializer.Deserialize<Bookmark>(File.ReadAllText(path), LibraryStore.Json);
-            }
+            using var cmd = db.Sql("""
+                SELECT source_modified_ticks,source_bytes,saved_utc,title_number,position_seconds,checkpoint,source_fingerprint
+                FROM dvd_bookmarks WHERE user_id=$p0 AND disc_id=$p1
+                """, null, user, id);
+            using var row = cmd.ExecuteReader();
+            if (!row.Read()) return null;
+            var bookmark = new Bookmark(1, row.GetInt64(0), row.GetInt64(1),
+                new(DvdDatabase.ParseTime(row.GetString(2)), row.GetInt32(3), row.IsDBNull(4) ? null : row.GetDouble(4)),
+                JsonSerializer.Deserialize<JsonElement>(row.GetString(5)), row.Text(6));
+            row.Close();
             return bookmark is { Version: 1, Summary: not null } && bookmark.SourceFingerprint == source.Fingerprint &&
                 source.Fingerprint == disc.SourceFingerprint && bookmark.SourceModifiedTicks == source.ModifiedUtc.Ticks &&
                 bookmark.SourceBytes == source.Bytes && bookmark.SourceModifiedTicks == disc.SourceModifiedUtc.Ticks && ValidCheckpoint(bookmark.Checkpoint)
@@ -88,10 +91,8 @@ public sealed class DvdBookmarkStore(ImportPaths paths, OperationLog log)
     }
     private void Delete(Guid user, Guid disc)
     {
-        string path = PathFor(user, disc);
-        if (!File.Exists(path)) return;
-        ImportPaths.RejectReparseAncestors(Path.GetDirectoryName(path)!, paths.Root);
-        File.Delete(path);
+        using var db = paths.Database.Open();
+        db.Run("DELETE FROM dvd_bookmarks WHERE user_id=$p0 AND disc_id=$p1", null, user, disc);
     }
     public bool Save(Guid user, DvdDisc disc, Guid session, Guid playback, JsonElement checkpoint, bool linearTitle)
     {
@@ -107,35 +108,23 @@ public sealed class DvdBookmarkStore(ImportPaths paths, OperationLog log)
             int title = checkpoint.GetProperty("TitleNumber").GetInt32();
             double position = checkpoint.GetProperty("PgcPositionSeconds").GetDouble();
             if (title <= 0 || !double.IsFinite(position) || position < 0) return false;
-            var bookmark = new Bookmark(1, source.ModifiedUtc.Ticks, source.Bytes,
-                new(DateTimeOffset.UtcNow, title, linearTitle ? position : null), checkpoint.Clone(), source.Fingerprint);
-            string path = PathFor(user, id), directory = Path.GetDirectoryName(path)!;
-            ImportPaths.RejectReparseAncestors(directory, paths.Root);
-            Directory.CreateDirectory(directory);
-            string temporary = path + ".tmp";
-            try
-            {
-                File.WriteAllText(temporary, JsonSerializer.Serialize(bookmark, LibraryStore.Json));
-                File.Move(temporary, path, overwrite: true);
-            }
-            finally { if (File.Exists(temporary)) File.Delete(temporary); }
-            return true;
+            using var db = paths.Database.Open();
+            return db.Run("""
+                INSERT INTO dvd_bookmarks(user_id,disc_id,saved_utc,title_number,position_seconds,source_fingerprint,
+                    source_bytes,source_modified_ticks,checkpoint)
+                SELECT $p0,$p1,$p2,$p3,$p4,$p5,$p6,$p7,$p8 WHERE EXISTS(SELECT 1 FROM dvd_discs WHERE disc_id=$p1)
+                ON CONFLICT(user_id,disc_id) DO UPDATE SET saved_utc=excluded.saved_utc,title_number=excluded.title_number,
+                    position_seconds=excluded.position_seconds,source_fingerprint=excluded.source_fingerprint,
+                    source_bytes=excluded.source_bytes,source_modified_ticks=excluded.source_modified_ticks,checkpoint=excluded.checkpoint
+                """, null, user, id, DateTimeOffset.UtcNow, title, linearTitle ? position : null, source.Fingerprint,
+                    source.Bytes, source.ModifiedUtc.Ticks, checkpoint.GetRawText()) == 1;
         }
     }
     public void Reconcile(LibraryCatalog catalog)
     {
         lock (gate)
         {
-            if (!Directory.Exists(Root)) return;
-            ImportPaths.RejectReparseAncestors(Root, paths.Root);
             var active = catalog.Libraries.Where(l => l.Enabled).SelectMany(l => l.Discs).Select(d => d.Id).ToHashSet();
-            foreach (string user in Directory.EnumerateDirectories(Root))
-            {
-                if (!Guid.TryParseExact(Path.GetFileName(user), "N", out _)) continue;
-                ImportPaths.RejectReparseAncestors(user, paths.Root);
-                foreach (string file in Directory.EnumerateFiles(user, "*.json"))
-                    if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(file), "N", out var disc) && !active.Contains(disc)) File.Delete(file);
-            }
             foreach (var key in writers.Keys.Where(k => !active.Contains(k.Disc)).ToArray()) writers.Remove(key);
         }
     }

@@ -7,7 +7,7 @@ change('ffmpeg.h','typedef struct FrameData {','typedef struct FrameData {\n    
 change('ffmpeg_demux.c','    ret = ts_fixup(d, pkt, fd);','    fd->source_pos_valid = pkt->pos >= 0;\n    fd->source_pos = pkt->pos;\n    fd->source_pts = pkt->pts;\n    fd->source_dts = pkt->dts;\n    fd->source_tb = ist->st->time_base;\n    ret = ts_fixup(d, pkt, fd);')
 change('ffmpeg_mux_init.c','        { ENC_STATS_PTS_IN,         "ptsi",     0, 0, 1         },','        { ENC_STATS_PTS_IN,         "ptsi",     0, 0, 1         },\n        { ENC_STATS_SOURCE_POS,     "source_pos", 0, 0, 0      },\n        { ENC_STATS_SOURCE_PTS,     "source_pts", 0, 0, 0      },\n        { ENC_STATS_SOURCE_TB,      "source_tb",  0, 0, 0      },')
 change('ffmpeg_enc.c','        case ENC_STATS_PTS_IN:', '        case ENC_STATS_SOURCE_POS: avio_printf(io, "%"PRId64, fd && fd->source_pos_valid ? fd->source_pos : -1); continue;\n        case ENC_STATS_SOURCE_PTS: avio_printf(io, "%"PRId64, fd ? fd->source_pts : AV_NOPTS_VALUE); continue;\n        case ENC_STATS_SOURCE_TB: avio_printf(io, "%d/%d", fd ? fd->source_tb.num : 1, fd ? fd->source_tb.den : 90000); continue;\n        case ENC_STATS_PTS_IN:')
-print('Applied source identity and original timestamp telemetry ABI 2')
+print('Applied source identity and original timestamp telemetry ABI 1')
 
 # The parser sometimes emits multiple frames from one PES packet. Its timestamp
 # slot is consumed once, but the retained byte spans still identify the PES that

@@ -12,6 +12,9 @@ public sealed class FeatureImagesController : ControllerBase
     [HttpGet("starbase-banner.png")]
     public IActionResult Banner() => Image("starbase-banner.png");
 
+    [HttpGet("starfin-roku-card.png")]
+    public IActionResult StarfinRokuCard() => Image("starfin-roku-card.png");
+
     [HttpGet("dvd-player-banner-tall.png")]
     public IActionResult DvdPlayerTallBanner() => Image("dvd-player-banner-tall.png");
 

@@ -158,15 +158,28 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         Check(store.Read().Libraries.Single().Discs.Single().State == "missing", "Absent source marked missing");
     }
 
+    private int LibraryJobs()
+    {
+        using var db = paths.Database.Open();
+        using var cmd = db.Sql("SELECT COUNT(*) FROM dvd_pending_cleanup WHERE kind='library'");
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    private void SeedPublished(DiscRecord disc)
+    {
+        disc.ManifestPath = $"discs/{disc.Id:N}/{Guid.NewGuid():N}/manifest.json";
+        store.Update(c => c.Libraries.Single().Discs.Add(disc), ScannerGenerationChecks.Manifest(disc.Id));
+    }
+
     private async Task LibraryRemovalAndOfflineRoots()
     {
         // Removal deletes records; re-adding the source creates a fresh library identity.
         store.SaveDefinitions([]);
-        Check(store.Read().Libraries.Count == 0 && store.Read().PendingDeletions.Count == 1, "Remove queues generated-data cleanup and removes catalog entry");
+        Check(store.Read().Libraries.Count == 0 && LibraryJobs() == 1, "Remove queues generated-data cleanup and removes catalog entry");
         app.Services.GetRequiredService<LibraryCleanup>().Reconcile();
         Guid removedLibraryId = libraryId;
         libraryId = store.SaveDefinitions([new(Guid.Empty, folder)]).Single().Id;
-        Check(libraryId != removedLibraryId && store.Read().PendingDeletions.Count == 0, "Re-add root creates fresh identity after cleanup");
+        Check(libraryId != removedLibraryId && LibraryJobs() == 0, "Re-add root creates fresh identity after cleanup");
         store.Update(c => c.Libraries.Single().Discs.Add(broken)); // Existing generation-recovery fixture below.
         string unavailable = Path.Combine(root, "offline");
         var offline = store.SaveDefinitions([new(libraryId, folder), new(Guid.Empty, unavailable)]).Last();
@@ -182,13 +195,13 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
     private async Task InterruptedGenerationRecovery()
     {
         // Simulate shutdown between generation creation and catalog publication.
-        string old = Path.Combine(paths.Root, "discs", broken.Id.ToString("N"), "retained");
+        string old = Path.Combine(paths.Root, "discs", broken.Id.ToString("N"), Guid.NewGuid().ToString("N"));
         string abandoned = Path.Combine(paths.Root, "discs", broken.Id.ToString("N"), "abandoned");
         Directory.CreateDirectory(old); Directory.CreateDirectory(abandoned);
         File.WriteAllText(Path.Combine(old, "manifest.json"), "{}");
         Directory.CreateDirectory(Path.Combine(paths.Root, "staging", "interrupted"));
         Directory.CreateDirectory(Path.Combine(paths.Scratch, "interrupted"));
-        store.Update(c => { var d = c.Libraries.Single(x => x.Id == libraryId).Discs.Single(); d.State = "scanning"; d.ManifestPath = Path.GetRelativePath(paths.Root, Path.Combine(old, "manifest.json")); });
+        store.Update(c => { var d = c.Libraries.Single(x => x.Id == libraryId).Discs.Single(); d.State = "scanning"; d.ManifestPath = Path.GetRelativePath(paths.Root, Path.Combine(old, "manifest.json")); }, ScannerGenerationChecks.Manifest(broken.Id));
         await scanner.StartAsync(CancellationToken.None);
         Check(store.Read().Libraries.Single(x => x.Id == libraryId).Discs.Single().State == "interrupted", "Interrupted state recovered");
         Check(Directory.Exists(old) && !Directory.Exists(abandoned) && !Directory.Exists(Path.Combine(paths.Root, "staging")), "Recovery retains committed generation and removes abandoned work");
@@ -225,7 +238,7 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
             Id = Guid.NewGuid(), Name = "Story One disc 1", State = "ready", ManifestPath = "retained-manifest.json",
             RelativePath = Path.Combine("Collection", "Story One", "Story One (disc 1).iso")
         };
-        store.Update(c => c.Libraries.Single().Discs.Add(old));
+        SeedPublished(old);
         string moved = Path.Combine(collection, "Story One (disc 1).iso");
         string sibling = Path.Combine(collection, "Story Two (disc 1).iso");
         await File.WriteAllTextAsync(moved, "invalid ISO for discovery check");
@@ -241,12 +254,12 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         int missing = lines.FindIndex(line => line.Contains("DVD missing;", StringComparison.Ordinal));
         int processing = lines.FindIndex(line => line.Contains("Scanning disc", StringComparison.Ordinal));
         Check(missing >= 0 && processing > missing, "The old path is hidden before import of the new path begins");
-        Check(firstScan.CollectionFolders is ["Collection"], "Discovery publishes grouping for the complete listing before processing");
+        Check(DvdTitleGrouping.ReadCollectionFolders(firstScan).SetEquals(["Collection"]), "Discovery publishes grouping for the complete listing before processing");
 
         File.Delete(sibling);
         scanner.Start(movedLibrary);
         await Wait();
-        Check(store.Read().Libraries.Single().CollectionFolders is ["Collection"], "A later scan retains the collection decision after a numbering collision disappears");
+        Check(DvdTitleGrouping.ReadCollectionFolders(store.Read().Libraries.Single()).SetEquals(["Collection"]), "A later scan retains the collection decision after a numbering collision disappears");
     }
 
     private async Task PartialDiscoveryHidesOnlyVerifiedMissingPaths()
@@ -258,7 +271,7 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         var protectedDisc = Entry(Path.Combine("Blocked", "Nested", "Retained.iso"));
         var linkedDisc = Entry("Linked.iso");
         var neighbor = Entry("Unchanged.iso");
-        store.Update(c => c.Libraries.Single().Discs.AddRange([old, protectedDisc, linkedDisc, neighbor]));
+        foreach (var disc in new[] { old, protectedDisc, linkedDisc, neighbor }) SeedPublished(disc);
         var inventory = Inventory(library, [Path.Combine("New", "Moved.iso"), neighbor.RelativePath], ["Blocked", linkedDisc.RelativePath]);
         await scanner.CommitDiscoveryAsync(library, inventory, default);
 
@@ -282,11 +295,11 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         Check(DvdTitleGrouping.FindCollectionFolders(partial.RelativePaths).Contains("Film"), "The incomplete listing would suggest a collection");
 
         await scanner.CommitDiscoveryAsync(library, partial, default);
-        var folders = store.Read().Libraries.Single().CollectionFolders!;
+        var folders = DvdTitleGrouping.ReadCollectionFolders(store.Read().Libraries.Single());
         Check(!folders.Contains("Film") && folders.Contains("Film-neighbor"), "Partial discovery defers classification only for folders with unverified content");
 
         await scanner.CommitDiscoveryAsync(library, Inventory(library, [..found, "Film/Disc 1/Film.iso"], []), default);
-        folders = store.Read().Libraries.Single().CollectionFolders!;
+        folders = DvdTitleGrouping.ReadCollectionFolders(store.Read().Libraries.Single());
         Check(!folders.Contains("Film"), "The recovered disc keeps the dedicated folder title on a complete scan");
     }
 
@@ -294,7 +307,7 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
     {
         if (args.Length == 2 && args[0] == "--native-extraction")
             await NativeExtractionChecks.Run(Path.GetFullPath(args[1]), Path.Combine(root, "native-extraction"), Check);
-        else if (args.Length == 2 && args[0] is "--single-iso" or "--single-folder")
+        else if (args.Length == 2 && args[0] is "--single-iso" or "--single-folder" or "--smoke-iso")
             await SingleDiscPublishesHighlightsAndSkipsUnchangedSource();
         else if (args.Length > 1 && args[0] is "--upgrade-data" or "--metadata-data")
             await ExistingCatalogUpgradesWithoutReplacingMedia();
@@ -317,16 +330,32 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         await Process();
         var disc = store.Read().Libraries.Single(l => l.Id == library.Id).Discs.Single();
         Check(disc.State == "ready", "Single DVD published: " + disc.Error);
-        using var manifest = JsonDocument.Parse(File.ReadAllText(store.ResolveDataFile(disc.ManifestPath!)));
-        Check(manifest.RootElement.GetProperty("disc").GetProperty("menuAssets").EnumerateArray().Any(a => a.GetProperty("highlightSheets").GetArrayLength() > 0), "Production scanner publishes highlight descriptors");
+        using var manifest = JsonSerializer.SerializeToDocument(store.Manifest(disc), LibraryStore.Json);
+        if (args[0] != "--smoke-iso") Check(manifest.RootElement.GetProperty("disc").GetProperty("menuAssets").EnumerateArray().Any(a => a.GetProperty("highlightSheets").GetArrayLength() > 0), "Production scanner publishes highlight descriptors");
         var pngs = manifest.RootElement.GetProperty("assets").EnumerateArray().Where(a => a.GetProperty("path").GetString()!.EndsWith(".png")).ToArray();
-        Check(pngs.Length > 0, "Production scanner registers PNG assets");
+        if (args[0] != "--smoke-iso") Check(pngs.Length > 0, "Production scanner registers PNG assets");
         string generationRoot = Path.GetDirectoryName(store.ResolveDataFile(disc.ManifestPath!))!;
         Check(pngs.All(a => File.Exists(Path.Combine(generationRoot, a.GetProperty("path").GetString()!))), "All published PNG files exist");
         Check(!Directory.EnumerateFiles(generationRoot, "*.vob", SearchOption.AllDirectories).Any(), "No raw VOBs published");
+        // A no-op rescan must also work while a different SQLite connection owns the writer lock.
+        using (var db = paths.Database.Open())
+        using (var writer = db.BeginTransaction())
+            await Process();
+        Check(status.Skipped == 1, "Unchanged disc skips without acquiring a catalog writer");
+        Check(disc.IfoSha256 == null && store.ReadConfigurationCatalog().Libraries.Single(l => l.Id == library.Id)
+            .Discs.Single().IfoSha256 == manifest.RootElement.GetProperty("disc").GetProperty("ifoSha256").GetString(),
+            "Only the configuration projection loads the IFO hash");
+        store.Update(c => {
+            var missing = c.Libraries.Single(l => l.Id == library.Id).Discs.Single();
+            missing.State = "missing"; missing.Error = "Not found";
+        });
         await Process();
-        Check(status.Skipped == 1, "Highlight profile skips unchanged disc on subsequent scan");
-        Console.WriteLine("Published isolated manifest: " + store.ResolveDataFile(disc.ManifestPath!));
+        var restored = store.FindDisc(disc.Id)!.Value.Disc;
+        Check(restored.State == "ready" && restored.Error is null && restored.ManifestPath == disc.ManifestPath,
+            "Returning unchanged disc clears the missing state without replacing its generation");
+        Check(!File.Exists(store.ResolveDataFile(disc.ManifestPath!)), "Scan publishes the manifest only to SQLite");
+        var reopened = new LibraryStore(paths);
+        Check(reopened.Manifest(reopened.FindDisc(disc.Id)!.Value.Disc).Id == disc.Id, "Restart reopens the published manifest");
     }
 
     private async Task ExistingCatalogUpgradesWithoutReplacingMedia()
@@ -372,7 +401,7 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         Check(upgraded.Discs.All(d => d.MetadataId is not null && app.Services.GetRequiredService<MetadataStore>().Read(d.MetadataId) is not null), "Scans create metadata for every ready disc");
         foreach (var disc in upgraded.Discs)
         {
-            using var manifest = JsonDocument.Parse(File.ReadAllText(store.ResolveDataFile(disc.ManifestPath!)));
+            using var manifest = JsonSerializer.SerializeToDocument(store.Manifest(disc), LibraryStore.Json);
             Check(disc.NavigationStatus == "session-required", "Upgrade uses only generic navigation");
             Console.WriteLine($"{disc.Name}: {disc.NavigationStatus}");
             var previous = library.Discs.Single(d => d.Id == disc.Id);
@@ -395,7 +424,7 @@ sealed class ImportScenarios(WebApplication app, HttpClient client, string root,
         await NativeExtractionChecks.Run(Path.Combine(isoFolder, discs[0].RelativePath), Path.Combine(root, "native-extraction"), Check);
         foreach (var disc in discs)
         {
-            using var manifest = JsonDocument.Parse(File.ReadAllText(store.ResolveDataFile(disc.ManifestPath!)));
+            using var manifest = JsonSerializer.SerializeToDocument(store.Manifest(disc), LibraryStore.Json);
             Check(disc.NavigationStatus == "session-required", "Scan does not use prepared overrides");
             Check(manifest.RootElement.GetProperty("assets").GetArrayLength() > 0, "Imported assets recorded");
             Check(!Directory.EnumerateFiles(Path.GetDirectoryName(store.ResolveDataFile(disc.ManifestPath!))!, "*.vob", SearchOption.AllDirectories).Any(), "VOB intermediates not persisted");

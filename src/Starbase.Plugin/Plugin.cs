@@ -3,6 +3,8 @@ using MediaBrowser.Common.Plugins;
 using MediaBrowser.Model.Plugins;
 using MediaBrowser.Model.Serialization;
 using Starbase.Plugin.Configuration;
+using Starbase.Plugin.Modules.DvdPlayer.Import;
+using Starbase.Plugin.Modules.DvdPlayer.Library;
 
 namespace Starbase.Plugin;
 
@@ -13,7 +15,26 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     public Plugin(IApplicationPaths paths, IXmlSerializer serializer) : base(paths, serializer)
     {
+        Directory.CreateDirectory(Path.Combine(paths.DataPath, "starbase"));
+        database = new ImportPaths(paths).Database;
+        using var db = database.Open();
+        DatabaseSchema.Initialize(db);
+        using var cmd = db.Sql("SELECT value FROM settings WHERE feature='dvd' AND setting='playback_diagnostics'");
+        PlaybackDiagnosticsEnabled = (string)cmd.ExecuteScalar()! == "true";
         Instance = this;
+    }
+
+    private readonly DvdDatabase database;
+    internal volatile bool PlaybackDiagnosticsEnabled;
+
+    internal void SetPlaybackDiagnostics(bool enabled)
+    {
+        lock (database)
+        {
+            using var db = database.Open();
+            db.Run("UPDATE settings SET value=$p0 WHERE feature='dvd' AND setting='playback_diagnostics'", null, enabled ? "true" : "false");
+            PlaybackDiagnosticsEnabled = enabled;
+        }
     }
 
     public IEnumerable<PluginPageInfo> GetPages() =>
@@ -35,12 +56,6 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             Name = "starbase-enhanced-collections",
             DisplayName = "Enhanced Collections",
             EmbeddedResourcePath = "Starbase.Plugin.Modules.EnhancedCollections.Pages.collections.html"
-        },
-        new PluginPageInfo
-        {
-            Name = "starbase-template-editor",
-            DisplayName = "Template editor",
-            EmbeddedResourcePath = "Starbase.Plugin.Modules.EnhancedCollections.Pages.editor.html"
         }
     ];
 

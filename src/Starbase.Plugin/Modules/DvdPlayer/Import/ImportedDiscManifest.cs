@@ -6,6 +6,8 @@ namespace Starbase.Plugin.Modules.DvdPlayer.Import;
 /// <summary>The persisted generation contract shared by publication, reuse and client projection.</summary>
 internal sealed class ImportedDiscManifest
 {
+    public const string CurrentSchema = "starbase-dvd-import/1";
+
     public required string SchemaVersion { get; init; }
     public Guid Id { get; init; }
     public Guid LibraryId { get; init; }
@@ -16,18 +18,21 @@ internal sealed class ImportedDiscManifest
     public required DiscManifest Disc { get; init; }
     public required List<ImportedAsset> Assets { get; init; }
 
-    public static ImportedDiscManifest Read(string file, bool verifyFiles = false)
+    public static ImportedDiscManifest Read(string file, bool verifyFiles = false) =>
+        Parse(File.ReadAllText(file), Path.GetDirectoryName(file)!, verifyFiles);
+
+    internal static ImportedDiscManifest Parse(string content, string root, bool verifyFiles)
     {
         try
         {
-            using var json = JsonDocument.Parse(File.ReadAllText(file));
+            using var json = JsonDocument.Parse(content);
             // Model defaults must not turn an absent structure into a valid empty disc.
             var disc = json.RootElement.GetProperty("disc");
             foreach (string name in new[] { "titles", "titleSets", "menuAssets", "videoManagerMenus" })
                 if (disc.GetProperty(name).ValueKind != JsonValueKind.Array) throw new InvalidDataException("Invalid DVD structure: " + name);
             var value = json.RootElement.Deserialize<ImportedDiscManifest>(LibraryStore.Json)
                 ?? throw new InvalidDataException("Empty import manifest.");
-            value.Validate(Path.GetDirectoryName(file)!, verifyFiles);
+            value.Validate(root, verifyFiles);
             return value;
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException or OverflowException)
@@ -36,7 +41,7 @@ internal sealed class ImportedDiscManifest
 
     public void Validate(string root, bool verifyFiles)
     {
-        if (SchemaVersion != "starfin-dvd-import/1" || Disc is null || Assets is null ||
+        if (SchemaVersion != CurrentSchema || Disc is null || Assets is null ||
             Disc.SourceFileName is null || Disc.VolumeLabel is null || Disc.IfoSha256 is null || Disc.SourceBytes < 0 ||
             Disc.Titles is null || Disc.TitleSets is null || Disc.MenuAssets is null || Disc.VideoManagerMenus is null)
             throw new InvalidDataException("Unsupported or incomplete import manifest.");

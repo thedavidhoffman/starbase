@@ -16,12 +16,12 @@ if ((Test-Path $recordPath) -and (Test-Path $binary) -and (Test-Path $bridge)) {
     if ($record.executableSha256 -eq (Get-FileHash $binary).Hash -and
         $record.patchSha256 -eq (Get-FileHash (Join-Path $source 'patch-telemetry.py')).Hash -and
         $record.buildScriptSha256 -eq (Get-FileHash (Join-Path $PSScriptRoot 'decoder/build.sh')).Hash -and
-        $record.source.sha256 -eq $lock.sha256 -and $record.bridgeAbi -eq 1 -and
+        $record.source.sha256 -eq $lock.sha256 -and $record.bridgeAbi -eq 1 -and $record.telemetryAbi -eq 1 -and
         $record.bridgeSha256 -eq (Get-FileHash $bridge).Hash -and
         $record.bridgeSourceSha256 -eq (Get-FileHash (Join-Path $source 'media-bridge.c')).Hash) { return }
 }
 New-Item -ItemType Directory -Force $output | Out-Null
-docker build -t starfin-checkpoint-decoder:1 (Join-Path $PSScriptRoot 'decoder')
+docker build -t starbase-checkpoint-decoder:1 (Join-Path $PSScriptRoot 'decoder')
 if ($LASTEXITCODE -ne 0) { throw 'Decoder build image failed.' }
-docker run --rm --mount "type=bind,source=$repo,target=/repo,readonly" --mount "type=bind,source=$output,target=/out" starfin-checkpoint-decoder:1 bash /repo/scripts/decoder/build.sh $Runtime
+docker run --rm --mount "type=bind,source=$repo,target=/repo,readonly" --mount "type=bind,source=$output,target=/out" starbase-checkpoint-decoder:1 bash /repo/scripts/decoder/build.sh $Runtime
 if ($LASTEXITCODE -ne 0) { throw 'Checkpoint decoder build failed.' }

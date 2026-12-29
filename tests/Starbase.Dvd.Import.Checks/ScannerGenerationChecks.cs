@@ -26,9 +26,10 @@ static class ScannerGenerationChecks
         Console.WriteLine($"Passed {checks} scanner generation checks.");
     }
 
-    private static ImportedDiscManifest Manifest() => new()
+    internal static ImportedDiscManifest Manifest(Guid id = default) => new()
     {
-        SchemaVersion = "starfin-dvd-import/1", Assets = [],
+        Id = id, ProcessingProfile = MenuAssetProcessor.Profile, NavigationProfile = NativeNavigationProfile.Profile,
+        SchemaVersion = ImportedDiscManifest.CurrentSchema, Assets = [],
         Disc = new() { SourceFileName = "disc.iso", VolumeLabel = "", IfoSha256 = new string('0', 64), SourceBytes = 9 }
     };
 
@@ -58,10 +59,15 @@ static class ScannerGenerationChecks
         Check(ImportedDiscManifest.Read(test, true).Assets.Count == 0, "Valid disc without menu assets remains usable");
         Check(!valid.AsObject().ContainsKey("navigationStatus") && !valid.AsObject().ContainsKey("playbackAvailable"),
             "New import manifests omit derived playback fields");
+        Check(valid["schemaVersion"]!.GetValue<string>() == "starbase-dvd-import/1", "New manifests use the Starbase import identifier");
+        Check(valid["disc"]!["schemaVersion"]!.GetValue<string>() == "starbase-dvd-structure/1", "Nested disc structure has its own format identifier");
+        var wrongSchema = valid.DeepClone();
+        wrongSchema["schemaVersion"] = "starbase-dvd-structure/1";
+        Reject(wrongSchema.ToJsonString(), "Import reader rejects a disc structure identifier at the manifest root");
         valid["navigationStatus"] = "reviewed";
         valid["playbackAvailable"] = true;
         File.WriteAllText(test, valid.ToJsonString());
-        Check(ImportedDiscManifest.Read(test, true).SchemaVersion == "starfin-dvd-import/1", "Legacy import manifests with playback fields remain readable");
+        Check(ImportedDiscManifest.Read(test, true).SchemaVersion == ImportedDiscManifest.CurrentSchema, "Extra playback fields do not change the manifest format");
     }
 
     private static void FailedPublicationRemainsOwnedUntilCommit(ImportPaths paths, ScanGenerations generations, string sourcePath, Action<bool, string> Check)
@@ -102,7 +108,7 @@ static class ScannerGenerationChecks
         using (var source = new ScanSource(DvdScanSource.FromPath(Path.GetDirectoryName(sourcePath)!, sourcePath)))
         using (var generation = new ScanGeneration(paths, Guid.NewGuid(), generations.Clean))
             generation.Publish(Manifest(), source, path => publishedPath = store.ResolveDataFile(path), default);
-        Check(File.Exists(publishedPath), "Committed generation survives transaction disposal");
+        Check(Directory.Exists(Path.GetDirectoryName(publishedPath)) && !File.Exists(publishedPath), "Committed generation survives transaction disposal");
     }
 
     private static void FolderChangedDuringPublicationKeepsPreviousGeneration(string root, ImportPaths paths,
@@ -124,7 +130,7 @@ static class ScannerGenerationChecks
         try { replacement.Publish(Manifest(), source, path => current = path, default); }
         catch (IOException)
         {
-            check(previous == current && File.Exists(Path.Combine(paths.Root, previous!)), "Changed VOB retains published folder generation");
+            check(previous == current && Directory.Exists(Path.GetDirectoryName(Path.Combine(paths.Root, previous!))), "Changed VOB retains published folder generation");
             return;
         }
         throw new Exception("Published changed DVD folder");
@@ -141,7 +147,8 @@ static class ScannerGenerationChecks
             SourceBytes = new FileInfo(sourcePath).Length, SourceModifiedUtc = File.GetLastWriteTimeUtc(sourcePath),
             ProcessingProfile = MenuAssetProcessor.Profile, NavigationProfile = NativeNavigationProfile.Profile };
         var definition = new LibraryRecord { Id = library, Name = "Fixture", Path = root, Discs = [record] };
-        store.Update(c => c.Libraries.Add(definition));
+        store.Update(c => c.Libraries.Add(definition), Manifest(discId));
+        using (var db = paths.Database.Open()) db.Run("UPDATE dvd_manifests SET manifest=$p1 WHERE disc_id=$p0", null, discId, "{}");
         ScanStatus status = ScanStatus.Idle;
         await new DiscScanner(store, paths, log, null, change => status = change(status))
             .ProcessAsync(definition, DvdScanSource.FromPath(root, sourcePath), "unused", default);
@@ -165,7 +172,7 @@ static class ScannerGenerationChecks
         existing.ManifestPath = $"discs/{existing.Id:N}/{Guid.NewGuid():N}/manifest.json";
         LibraryStore.AtomicJson(store.ResolveDataFile(existing.ManifestPath), Manifest());
         library.Discs.Add(existing);
-        store.Update(catalog => catalog.Libraries.Add(library));
+        store.Update(catalog => catalog.Libraries.Add(library), Manifest(existing.Id));
 
         var source = DvdScanSource.FromPath(root, physical);
         var inventory = new DvdScanInventory([source], []);

@@ -133,13 +133,17 @@ sealed partial class MetadataScenarios(WebApplication app, HttpClient client, st
         string[] stories = ["Carnival of Monsters", "Day of the Daleks", "Frontier in Space"];
         var discs = stories.SelectMany(story => new[] { 1, 2 }.Select(number => Disc($"Jon Pertwee/Doctor Who - {story} (disc {number}).iso"))).ToList();
         var legacy = DvdTitleGrouping.Identity(libraryId, discs[0]);
-        metadata.Save(new() { Id = legacy.Id, Name = legacy.Name, QueryName = legacy.Name, Status = "unmatched" });
         foreach (var disc in discs) disc.MetadataId = legacy.Id;
         store.Update(c => c.Libraries.Add(new() { Id = libraryId, Name = "Doctor Who", Path = root + "-collection", Discs = discs }));
 
         var folders = DvdTitleGrouping.FindCollectionFolders(discs.Select(disc => disc.RelativePath));
         Check(folders.SetEquals(["Jon Pertwee"]), "Same disc numbers on different stories identify a collection folder");
-        store.Update(c => c.Libraries.Single(l => l.Id == libraryId).CollectionFolders = [..folders]);
+        store.Update(c =>
+        {
+            var library = c.Libraries.Single(l => l.Id == libraryId);
+            library.CollectionFolders = [..folders];
+            foreach (var item in library.Discs) item.MetadataId = DvdTitleGrouping.Identity(libraryId, item, folders).Id;
+        });
         var attempted = new HashSet<Guid>();
         lookup.Result = new([], []);
         int calls = lookup.Calls;
@@ -236,8 +240,11 @@ sealed partial class MetadataScenarios(WebApplication app, HttpClient client, st
     {
         string generation = Guid.NewGuid().ToString("N");
         string manifestPath = $"discs/{movie.Id:N}/{generation}/manifest.json";
-        LibraryStore.AtomicJson(Path.Combine(root, manifestPath), new { schemaVersion = "starfin-dvd-import/1", disc = new { sourceFileName = "fixture.iso", volumeLabel = "", ifoSha256 = new string('0', 64), videoManagerMenus = Array.Empty<object>(), menuAssets = Array.Empty<object>(), titles = Array.Empty<object>(), titleSets = Array.Empty<object>(), sourceBytes = 0 }, assets = Array.Empty<object>(), menuMap = new { screens = new { }, aliases = new { } }, initialScreen = (string?)null, navigationStatus = "uninterpreted" });
-        store.Update(c => c.Libraries[0].Discs.Single(d => d.Id == movie.Id).ManifestPath = manifestPath);
+        var manifest = JsonSerializer.Serialize(new { schemaVersion = ImportedDiscManifest.CurrentSchema, disc = new { sourceFileName = "fixture.iso", volumeLabel = "", ifoSha256 = new string('0', 64), videoManagerMenus = Array.Empty<object>(), menuAssets = Array.Empty<object>(), titles = Array.Empty<object>(), titleSets = Array.Empty<object>(), sourceBytes = 0 }, assets = Array.Empty<object>(), menuMap = new { screens = new { }, aliases = new { } }, initialScreen = (string?)null, navigationStatus = "uninterpreted" });
+        var node = System.Text.Json.Nodes.JsonNode.Parse(manifest)!;
+        node["id"] = movie.Id;
+        store.Update(c => c.Libraries[0].Discs.Single(d => d.Id == movie.Id).ManifestPath = manifestPath,
+            ImportedDiscManifest.Parse(node.ToJsonString(), root, false));
         view = metadata.View(movieId)!;
         Check(view.PosterPath!.StartsWith("Starbase/Dvd/Images/Titles/"), "Poster path relative to server base");
         Check(view.PosterPath.Contains("?tag=") && !view.PosterPath.Contains("?v="), "Poster URLs emit tag only");
@@ -434,7 +441,7 @@ sealed partial class MetadataScenarios(WebApplication app, HttpClient client, st
 
     private async Task DisabledLibrariesHideMetadataAndArtwork()
     {
-        store.Update(c => c.Libraries[0].Enabled = false);
+        store.SaveDefinitions([]);
         Check((await client.GetAsync(metadataUrl)).StatusCode == HttpStatusCode.NotFound, "Disabled library metadata hidden");
         Check((await client.GetAsync(logoUrl)).StatusCode == HttpStatusCode.NotFound, "Disabled library artwork hidden");
         Check((await client.GetAsync("/jellyfin/" + view.PosterPath)).StatusCode == HttpStatusCode.NotFound, "Disabled library poster hidden");

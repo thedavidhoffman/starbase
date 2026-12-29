@@ -68,7 +68,7 @@ static class CheckpointMapExperiment
         string output = PathOf(config.GetProperty("report").GetString()!);
         // Never overwrite experiment evidence or any of the caller's inputs.
         using (var stream = new FileStream(output, FileMode.CreateNew))
-            JsonSerializer.Serialize(stream, new { schema = "starfin-checkpoint-map-experiment/1", referenceDecodeRequired = true, modes = report }, new JsonSerializerOptions { WriteIndented = true });
+            JsonSerializer.Serialize(stream, new { schema = "starbase-checkpoint-map-experiment/1", referenceDecodeRequired = true, modes = report }, new JsonSerializerOptions { WriteIndented = true });
         Console.WriteLine($"Checkpoint map experiment: {comparisons} selections; report={output}");
     }
 

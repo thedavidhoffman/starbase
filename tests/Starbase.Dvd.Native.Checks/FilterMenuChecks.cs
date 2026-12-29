@@ -26,7 +26,7 @@ sealed partial class DvdEngine
 
         WithReader(reader =>
         {
-            NativeChecks.Expect(Native.starfin_checkpoint_restore(reader, bytes, bytes.Length) == 1,
+            NativeChecks.Expect(Native.starbase_checkpoint_restore(reader, bytes, bytes.Length) == 1,
                 "Video-manager checkpoint accepts the original VTS sentinel");
             PrepareMenuReader(reader, menu, selected, allowUnidentifiedVideoManagerMenu: true);
             Check(Native.dvdnav_get_current_highlight(reader, out int restored));
@@ -37,7 +37,7 @@ sealed partial class DvdEngine
         {
             WithReader(reader =>
             {
-                Check(Native.starfin_checkpoint_restore(reader, bytes, bytes.Length));
+                Check(Native.starbase_checkpoint_restore(reader, bytes, bytes.Length));
                 try { PrepareMenuReader(reader, expected, selected, allowUnidentifiedVideoManagerMenu); }
                 catch (IOException) { return; }
                 throw new Exception(failure);
@@ -61,7 +61,7 @@ sealed partial class DvdEngine
             uint hash = 2166136261;
             foreach (byte b in invalid.AsSpan(0, invalid.Length - 4)) hash = unchecked((hash ^ b) * 16777619);
             BinaryPrimitives.WriteUInt32LittleEndian(invalid.AsSpan(invalid.Length - 4), hash);
-            WithReader(reader => NativeChecks.Expect(Native.starfin_checkpoint_restore(reader, invalid, invalid.Length) == 0,
+            WithReader(reader => NativeChecks.Expect(Native.starbase_checkpoint_restore(reader, invalid, invalid.Length) == 0,
                 "Out-of-range VTS or VTS sentinel outside the video-manager domain is rejected"));
         }
         Console.WriteLine("PASS real-disc video-manager menu checkpoint");

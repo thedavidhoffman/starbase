@@ -21,7 +21,7 @@ const server = require('./config-preview.cjs');
                 return { enabled: diagnosticFixture.enabled };
             };
         });
-        await page.locator('#starfinLogsTab').click();
+        await page.locator('#starbaseLogsTab').click();
         const toggle = page.locator('#playbackDiagnostics');
         await page.waitForFunction(() => !document.querySelector('#playbackDiagnostics').disabled);
         assert.equal(await toggle.isChecked(), false);
@@ -49,7 +49,7 @@ const server = require('./config-preview.cjs');
                 config.dispatchEvent(new Event('pagehide'));
                 if (reopen) {
                     config.dispatchEvent(new Event('pageshow'));
-                    document.querySelector('#starfinLogsTab').click();
+                    document.querySelector('#starbaseLogsTab').click();
                 }
                 diagnosticFixture.hold = false;
                 diagnosticFixture.release();
@@ -58,7 +58,7 @@ const server = require('./config-preview.cjs');
                 await page.waitForFunction(previous => diagnosticFixture.enabled !== previous, previous);
                 await page.evaluate(() => {
                     document.querySelector('#StarbaseDvdPlayerPage').dispatchEvent(new Event('pageshow'));
-                    document.querySelector('#starfinLogsTab').click();
+                    document.querySelector('#starbaseLogsTab').click();
                 });
             }
             await page.waitForFunction(() => !document.querySelector('#playbackDiagnostics').disabled);

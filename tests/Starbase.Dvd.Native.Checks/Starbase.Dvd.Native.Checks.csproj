@@ -15,6 +15,7 @@
     <Compile Include="../../src/Starbase.Dvd.Core/Menus/DvdPalette.cs" Link="DvdPalette.cs" />
     <Compile Include="../../src/Starbase.Dvd.NativeHost/**/*.cs" Exclude="../../src/Starbase.Dvd.NativeHost/Program.cs;../../src/Starbase.Dvd.NativeHost/bin/**;../../src/Starbase.Dvd.NativeHost/obj/**" Link="NativeHost/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../src/Starbase.Dvd.Core/Disc/NavReader.cs" Link="NavReader.cs" />
+    <Compile Include="../../src/Starbase.Dvd.Core/DvdSchemaVersion.cs" Link="DvdSchemaVersion.cs" />
     <Compile Include="../../src/Starbase.Dvd.Core/Disc/Models.cs" Link="Models.cs" />
   </ItemGroup>
   <ItemGroup>

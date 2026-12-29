@@ -48,7 +48,7 @@ remain outside this model. Existing reviewed Robots/Raiders maps are unchanged.
 ## Installation and rescan
 
 Install the complete 0.1.17 package and restart Jellyfin, then click Scan for the
-DVD library. Navigation profile `starfin-menu-actions/2` forces an upgrade from the
+DVD library. Revision 2 of the prototype navigation profile forces an upgrade from the
 previous profile. Unchanged source files and valid extracted assets reuse their
 images/videos; the scanner publishes a new manifest generation. Reopen the title
 in Starfin to obtain the fresh manifest/asset URLs. No installed server data was

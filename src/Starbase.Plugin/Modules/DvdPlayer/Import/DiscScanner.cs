@@ -16,7 +16,7 @@ internal sealed class DiscScanner(LibraryStore store, ImportPaths paths, Operati
             ?? new DiscRecord { Id = Guid.NewGuid(), RelativePath = relative, Name = input.Name, DataFolder = input.DataFolder };
         status(s => s with { DiscId = disc.Id, DiscName = disc.Name, Stage = "Scanning disc" });
         log.Write("INFO", "Scanning disc " + relative, library.Id, disc.Id, disc.Name, library.Name);
-        void Persist() => store.Update(c =>
+        void Persist(ImportedDiscManifest? publish = null) => store.Update(c =>
         {
             disc.RelativePath = relative;
             var discs = c.Libraries.Single(x => x.Id == library.Id).Discs;
@@ -24,7 +24,7 @@ internal sealed class DiscScanner(LibraryStore store, ImportPaths paths, Operati
             if (index >= 0 && discs[index].MetadataId is not null)
             { disc.MetadataId = discs[index].MetadataId; disc.DiscNumber = discs[index].DiscNumber; disc.SideNumber = discs[index].SideNumber; }
             if (index < 0) discs.Add(disc); else discs[index] = disc;
-        });
+        }, publish);
         try
         {
             using var source = new ScanSource(input);
@@ -39,10 +39,12 @@ internal sealed class DiscScanner(LibraryStore store, ImportPaths paths, Operati
             {
                 token.ThrowIfCancellationRequested();
                 source.Verify();
-                disc.State = "ready"; disc.Error = null; Persist();
+                if (disc.State != "ready" || disc.Error is not null || disc.RelativePath != relative)
+                {
+                    disc.State = "ready"; disc.Error = null; Persist();
+                }
                 status(s => s with { Processed = s.Processed + 1, Skipped = s.Skipped + 1 });
                 log.Write("INFO", "Disc unchanged; skipping", library.Id, disc.Id, disc.Name, library.Name);
-                generations.Cleanup(disc);
                 return disc;
             }
             disc.State = "scanning"; disc.Error = null; Persist();
@@ -76,7 +78,7 @@ internal sealed class DiscScanner(LibraryStore store, ImportPaths paths, Operati
             var assets = await generation.InventoryAsync(token).ConfigureAwait(false);
             var imported = new ImportedDiscManifest
             {
-                SchemaVersion = "starfin-dvd-import/1", Id = disc.Id, LibraryId = library.Id, Name = disc.Name,
+                SchemaVersion = ImportedDiscManifest.CurrentSchema, Id = disc.Id, LibraryId = library.Id, Name = disc.Name,
                 ProcessingProfile = MenuAssetProcessor.Profile, GeneratedUtc = DateTimeOffset.UtcNow,
                 NavigationProfile = NativeNavigationProfile.Profile, Disc = manifest, Assets = assets
             };
@@ -88,11 +90,10 @@ internal sealed class DiscScanner(LibraryStore store, ImportPaths paths, Operati
                 disc.ProcessingProfile = MenuAssetProcessor.Profile;
                 disc.NavigationProfile = NativeNavigationProfile.Profile; disc.NavigationStatus = "session-required";
                 disc.State = "ready"; disc.Error = null; disc.CompletedUtc = DateTimeOffset.UtcNow;
-                Persist();
+                Persist(imported);
             }, token);
             status(s => s with { Processed = s.Processed + 1, Imported = s.Imported + 1 });
             log.Write("INFO", $"Disc scan complete; {assets.Count} assets", library.Id, disc.Id, disc.Name, library.Name);
-            generations.Cleanup(disc);
         }
         catch (OperationCanceledException)
         {
@@ -124,7 +125,7 @@ internal sealed class DiscScanner(LibraryStore store, ImportPaths paths, Operati
         if (disc.ManifestPath is null) return false;
         try
         {
-            manifest = ImportedDiscManifest.Read(store.ResolveDataFile(disc.ManifestPath), verifyFiles: true);
+            manifest = store.Manifest(disc, verifyFiles: true);
             return true;
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)

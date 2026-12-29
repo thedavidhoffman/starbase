@@ -23,7 +23,7 @@ static class ResumeChecks
         string absolute = libraries.ResolveDataFile(manifestPath); Directory.CreateDirectory(Path.GetDirectoryName(absolute)!);
         ImportFixture.Write(absolute, JsonSerializer.Serialize(new { assets = Array.Empty<object>(), disc = new { sourceBytes = new FileInfo(source).Length, menuAssets = Array.Empty<object>() } }));
         libraries.Update(c => c.Libraries.Add(new LibraryRecord { Id = library, Name = "Resume fixture", Path = paths.Root,
-            Discs = [new DiscRecord { Id = id, Name = "Disc", RelativePath = Path.GetFileName(source), ManifestPath = manifestPath, State = "ready", SourceModifiedUtc = changed }] }));
+            Discs = [new DiscRecord { Id = id, Name = "Disc", RelativePath = Path.GetFileName(source), ManifestPath = manifestPath, State = "ready", SourceModifiedUtc = changed }] }), ImportFixture.Load(absolute, id));
         var disc = provider.Find(id.ToString("D"))!;
         var (bytes, checkpoint) = CreateValidCheckpoint();
         try
@@ -62,7 +62,7 @@ static class ResumeChecks
             store.Claim(user, id, session, playback, false);store.Save(user, disc, session, playback, checkpoint, true);
             var manager = services.GetRequiredService<DvdSessionManager>();
             NaturalCompletionClearsBookmark(manager, store, disc, paths, user, id, session, Check);
-            FolderChangesInvalidatePlaybackAndResume(store, paths, checkpoint, user, Check);
+            FolderChangesInvalidatePlaybackAndResume(libraries, library, store, paths, checkpoint, user, Check);
             await SlowDvdSourceChecks.Run(services, disc, user, checkpoint);
             await ResumeConcurrencyChecks.Run(manager, store, disc, checkpoint, paths, user);
             store.Claim(user, id, session, playback, false);store.Save(user, disc, session, playback, checkpoint, true);
@@ -83,7 +83,7 @@ static class ResumeChecks
         }
     }
 
-    private static void FolderChangesInvalidatePlaybackAndResume(DvdBookmarkStore bookmarks, ImportPaths paths,
+    private static void FolderChangesInvalidatePlaybackAndResume(LibraryStore libraries, Guid library, DvdBookmarkStore bookmarks, ImportPaths paths,
         JsonElement checkpoint, Guid user, Action<bool, string> check)
     {
         string folder = Directory.CreateDirectory(Path.Combine(paths.Root, "folder-resume")).FullName;
@@ -93,6 +93,7 @@ static class ResumeChecks
         File.SetLastWriteTimeUtc(vob, DateTime.UtcNow.AddDays(-2));
         var stamp = Starbase.Dvd.DvdSourceStamp.Read(folder, true);
         Guid id = Guid.NewGuid(), session = Guid.NewGuid(), playback = Guid.NewGuid();
+        libraries.Update(c => c.Libraries.Single(l => l.Id == library).Discs.Add(new() { Id = id, RelativePath = folder }));
         var manifest = JsonSerializer.SerializeToElement(new { disc = new { sourceBytes = stamp.Bytes } });
         var location = new CountingFolder(paths.Root, Path.GetRelativePath(paths.Root, folder));
         var disc = new DvdDisc(id.ToString(), "Folder", folder, stamp.ModifiedUtc, true, "fixture", manifest, _ => null)

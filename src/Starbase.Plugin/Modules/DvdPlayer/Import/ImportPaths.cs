@@ -5,13 +5,16 @@ namespace Starbase.Plugin.Modules.DvdPlayer.Import;
 public sealed class ImportPaths
 {
     public string Root { get; }
+    internal Library.DvdDatabase Database { get; }
     public string Scratch { get; }
-    public ImportPaths(IApplicationPaths paths) : this(Path.Combine(paths.DataPath, "starbase", "dvd-player"),
-        Path.Combine(paths.TempDirectory, "starbase-dvd-import")) { }
-    public ImportPaths(string root, string scratch)
+    public ImportPaths(IApplicationPaths paths) : this(Path.Combine(paths.DataPath, "starbase", "dvd-media"),
+        Path.Combine(paths.TempDirectory, "starbase-dvd-scan"), Path.Combine(paths.DataPath, "starbase", "starbase.db")) { }
+    public ImportPaths(string root, string scratch) : this(root, scratch, null) { }
+    private ImportPaths(string root, string scratch, string? database)
     {
         Root = Path.GetFullPath(root);
         Scratch = Path.GetFullPath(scratch);
+        Database = new(database ?? Path.Combine(Root, "starbase.db"), isolated: database is null);
     }
 
     public static StringComparison PathComparison => OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
